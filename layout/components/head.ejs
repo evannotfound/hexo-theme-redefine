@@ -15,59 +15,69 @@
     <script>
         (function() {
             const THEME_KEY = "REDEFINE-THEME-STATUS";
-            const DARK = "dark", LIGHT = "light";
-            
-            // Get preferred theme
-            function getTheme() {
+            const DARK = "dark", LIGHT = "light", SYSTEM = "system";
+            const MEDIA_QUERY = "(prefers-color-scheme: dark)";
+
+            // Get preferred theme mode
+            function getThemeMode() {
                 try {
                     const saved = localStorage.getItem(THEME_KEY);
                     if (saved) {
-                        const { isDark } = JSON.parse(saved);
-                        return isDark ? DARK : LIGHT;
+                        const { themeMode } = JSON.parse(saved);
+                        if (themeMode === DARK || themeMode === LIGHT || themeMode === SYSTEM) {
+                            return themeMode;
+                        }
                     }
                 } catch (e) {}
-                
-                return matchMedia("(prefers-color-scheme: dark)").matches ? DARK : LIGHT;
+
+                return SYSTEM;
             }
-            
+
+            // Resolve concrete theme from mode
+            function resolveTheme(mode) {
+                if (mode === DARK) return DARK;
+                if (mode === LIGHT) return LIGHT;
+                return matchMedia(MEDIA_QUERY).matches ? DARK : LIGHT;
+            }
+
+            function syncBodyClass(theme) {
+                const body = document.body;
+                if (!body) return false;
+                const isDark = theme === DARK;
+                body.classList.add(theme + "-mode");
+                body.classList.remove((isDark ? LIGHT : DARK) + "-mode");
+                return true;
+            }
+
             // Apply theme to document
             function applyTheme(theme) {
                 const isDark = theme === DARK;
                 const root = document.documentElement;
-                
+
                 // Set classes for compatibility
                 root.classList.add(theme);
                 root.classList.remove(isDark ? LIGHT : DARK);
                 root.style.colorScheme = theme;
+                syncBodyClass(theme);
             }
-            
+
             // Initial application
-            const theme = getTheme();
-            applyTheme(theme);
-            
+            applyTheme(resolveTheme(getThemeMode()));
+
             // Listen for system preference changes
-            matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ({ matches }) => {
-                // Only update if using system preference (no localStorage entry)
-                if (!localStorage.getItem(THEME_KEY)) {
+            matchMedia(MEDIA_QUERY).addEventListener("change", ({ matches }) => {
+                if (getThemeMode() === SYSTEM) {
                     applyTheme(matches ? DARK : LIGHT);
                 }
             });
-            
+
             // Set body classes ASAP (before DOMContentLoaded)
             (function() {
-                const addBodyClass = () => {
-                    const b = document.body;
-                    if (!b) return false;
-                    b.classList.add(theme + "-mode");
-                    return true;
-                };
+                if (document.body) return;
 
-                // Try immediately
-                if (addBodyClass()) return;
-
-                // Observe until body exists
+                // Observe until body exists using latest resolved mode
                 const mo = new MutationObserver(() => {
-                    if (addBodyClass()) mo.disconnect();
+                    if (syncBodyClass(resolveTheme(getThemeMode()))) mo.disconnect();
                 });
                 mo.observe(document.documentElement, { childList: true, subtree: true });
             })();

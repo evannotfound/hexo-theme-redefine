@@ -128,3 +128,8 @@ ago:
 create_time: 作成
 update_time: 更新
 expired: "この記事は %s 日前に最後に更新される"
+
+theme_mode:
+  system: "テーマ設定：システム"
+  light: "テーマ設定：ライト"
+  dark: "テーマ設定：ダーク"

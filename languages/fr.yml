@@ -128,3 +128,8 @@ ago:
 create_time: Créé
 update_time: Mis à jour
 expired: "Ce message a été écrit il y a %s jours et son contenu peut être obsolète."
+
+theme_mode:
+  system: "Mode du thème : Système"
+  light: "Mode du thème : Clair"
+  dark: "Mode du thème : Sombre"
