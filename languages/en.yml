@@ -128,3 +128,8 @@ ago:
 create_time: Created
 update_time: Updated
 expired: "This post is written %s days ago, and the content may not be up to date."
+
+theme_mode:
+  system: "Theme mode: System"
+  light: "Theme mode: Light"
+  dark: "Theme mode: Dark"

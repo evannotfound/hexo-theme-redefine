@@ -131,3 +131,8 @@ ago:
 create_time: 创建
 update_time: 更新
 expired: "这篇文章最后更新于 %s 天前，内容可能已经过时。"
+
+theme_mode:
+  system: "主题模式：跟随系统"
+  light: "主题模式：浅色"
+  dark: "主题模式：深色"

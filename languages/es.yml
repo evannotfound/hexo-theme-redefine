@@ -128,3 +128,8 @@ ago:
 create_time: Creado
 update_time: Actualizado
 expired: "Esta publicación fue escrita hace %s días, el contenido puede no estar actualizado."
+
+theme_mode:
+  system: "Modo de tema: Sistema"
+  light: "Modo de tema: Claro"
+  dark: "Modo de tema: Oscuro"
