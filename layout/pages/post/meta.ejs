@@ -1,6 +1,6 @@
 <%
     const articleDateFormat = is_post() ? `${config.date_format} ${config.time_format}` : config.date_format;
-    const formatArticleDate = (value) => date(value, articleDateFormat).replace(" 00:00:00", "").replace(":00", "");
+    const formatArticleDate = (value) => date(value, articleDateFormat).replace(" 00:00:00", "").replace(/(\d{1,2}:\d{2}):00$/, "$1");
     const metaItemClass = "mr-2.5 last:mr-0";
 %>
 <div class="text-xs text-rd-gray-900 [&_a]:text-rd-gray-900 [&_a:hover]:text-primary">
