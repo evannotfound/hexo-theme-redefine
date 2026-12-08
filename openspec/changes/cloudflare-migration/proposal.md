@@ -10,7 +10,7 @@ The demo, documentation, and version API currently depend on Vercel deployment i
 - **BREAKING**: remove the API's authenticated HTTP refresh route and `CRON_SECRET` in the target service. Cloudflare scheduled events every five minutes replace the VPS HTTP cron.
 - Replace Vercel deployment credentials, prebuilt format, and `vercel.app` aliases with Workers deployments and supported Cloudflare previews. Keep `redefine.ohevan.com`, `redefine-preview.ohevan.com`, `redefine-docs.ohevan.com`, and `redefine-version.ohevan.com`.
 - Resolve the demo fixture's Vercel Blob asset after verifying an equivalent replacement or obtaining approval to remove it; retain unrelated external Vercel links.
-- Ship implementation in reviewable commits with aligned English/Chinese contributor guidance and an approval-gated cutover runbook.
+- Ship implementation in reviewable commits with aligned English/Chinese contributor guidance; provide approval-gated cutover instructions directly in conversation, not as a dedicated published guide.
 
 ## Capabilities
 

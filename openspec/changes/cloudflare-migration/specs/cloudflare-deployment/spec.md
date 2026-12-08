@@ -52,7 +52,7 @@ PR generation MUST run without deployment credentials. Privileged static demo de
 
 ### Requirement: Cutover requires explicit operational approval
 
-Implementation MUST document account/resource identifiers, permissions, plan/limits, snapshot seeding, domain routing, existing dashboard integrations, and owned asset replacement as cutover prerequisites. Missing values MUST NOT be guessed. Proposal approval or code implementation alone MUST NOT trigger resource creation, deployment, DNS/secret changes, sibling-repository changes, or old-infrastructure retirement. Contributor guidance MUST describe the new service ownership, commands, preview restrictions, and rollback in both English and Chinese.
+Implementation MUST report account/resource identifiers, permissions, plan/limits, snapshot seeding, domain routing, existing dashboard integrations, and owned asset replacement as cutover prerequisites directly in conversation, along with cutover and rollback instructions; a dedicated published cutover guide is not required. Missing values MUST NOT be guessed. Proposal approval or code implementation alone MUST NOT trigger resource creation, deployment, DNS/secret changes, sibling-repository changes, or old-infrastructure retirement. Contributor guidance MUST describe the new service ownership, commands, and preview restrictions in both English and Chinese.
 
 #### Scenario: Infrastructure details are unavailable
 - **WHEN** code or rollout preparation lacks account IDs, resources, or permissions
@@ -66,5 +66,5 @@ Implementation MUST document account/resource identifiers, permissions, plan/lim
 
 #### Scenario: Cutover needs rollback
 - **WHEN** approved runtime acceptance or post-cutover observation fails
-- **THEN** the runbook permits restoring the previous deployment/domain/scheduler without deleting snapshot state
+- **THEN** the operational instructions provided in conversation permit restoring the previous deployment/domain/scheduler without deleting snapshot state
 - **AND** old resources remain recoverable until retirement is explicitly approved

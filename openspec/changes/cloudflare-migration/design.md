@@ -85,7 +85,7 @@ Replace Vercel-specific CLI/action usage, tar layout, credentials, aliases, and 
 
 The Vercel Blob URL at `dev/site/source/_posts/theme-demo-basic.md:93` is a demo fixture dependency, not verified owned infrastructure. Verify an equivalent replacement (the nearby `storage.ohevan.com` URL is only a candidate), or obtain approval to remove it, before declaring the exit complete. If neither is possible, retain the link and report the blocker. External examples, people's Vercel sites, and third-party documentation references are not migration targets.
 
-Update contributor/deployment guidance in English and Chinese and applicable `AGENTS.md` files with ownership, commands, generated output, preview restrictions, and the cutover checklist. Reuse the existing docs-guidance requirements rather than duplicating them as a new capability.
+Update contributor guidance in English and Chinese and applicable `AGENTS.md` files with ownership, commands, generated output, and preview restrictions. Provide operational prerequisites, cutover steps, and rollback instructions directly in conversation rather than publishing a dedicated bilingual cutover guide. Reuse the existing docs-guidance requirements rather than duplicating them as a new capability.
 
 ## Risks / Trade-offs
 
@@ -105,7 +105,7 @@ Update contributor/deployment guidance in English and Chinese and applicable `AG
 2. Commit docs upgrade/OpenNext integration and its contributor guidance.
 3. Commit demo static deployment packaging and safe PR/branch/production CI replacement.
 4. Commit the version API workspace, tracker/tests import, KV integration, and scheduled-only entrypoint.
-5. Commit remaining docs/API deployment CI, verified fixture-asset replacement if available, bilingual cutover guidance, and platform-dependency cleanup. Keep commits coherent if ordering needs minor adjustment; do not mix theme releases into this work.
+5. Commit remaining docs/API deployment CI, verified fixture-asset replacement if available, bilingual contributor guidance, and platform-dependency cleanup. Provide cutover instructions in conversation. Keep commits coherent if ordering needs minor adjustment; do not mix theme releases into this work.
 
 ### Checks before any rollout
 

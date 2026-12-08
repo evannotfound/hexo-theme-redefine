@@ -16,8 +16,8 @@ Validation: packaging/mode tests, production build, preview/production generatio
 
 - [x] 3.1 Import the unchanged sibling tracker/tests into a private native TypeScript Worker workspace with KV, compatible public reads/health, scheduled-only refresh, and honest startup failures. Pass tracker/handler tests, typecheck, and dry-run; document seeding and runtime limits and commit this outcome.
 
-## 4. CI and cutover guidance
+## 4. CI and contributor guidance
 
-- [x] 4.1 Complete docs/API build/deploy CI with trusted-only runtime previews, update bilingual guidance and agent instructions, remove owned Vercel deployment dependencies, and replace the fixture Blob link only if equivalence is verified (otherwise report the blocker). Validate affected workflows/packages and OpenSpec, record operational prerequisites/rollback without performing live actions, and commit this outcome.
+- [x] 4.1 Complete docs/API build/deploy CI with trusted-only runtime previews, update bilingual contributor guidance and agent instructions, remove owned Vercel deployment dependencies, and replace the fixture Blob link only if equivalence is verified (otherwise report the blocker). Validate affected workflows/packages and OpenSpec, provide operational prerequisites/rollback in conversation rather than a dedicated published guide without performing live actions, and commit this outcome.
 
 Validation: final docs build packages its read-only cache (376 assets); Worker dry-run passes at 4164.89 KiB gzip. Workflow YAML and inline GitHub script syntax checks pass; these are not executed GitHub/cloud acceptance. Pinned Wrangler source confirms JSON `preview.urls[0]` and that `--ignore-base-config` affects Preview creation, not arbitrary existing secrets. Both fixture image URLs returned 404, so neither equivalence nor a replacement was established; retain links and report this cutover blocker. Live provisioning, deployments, runtime route acceptance, DNS/secrets changes and teardown remain unperformed.
