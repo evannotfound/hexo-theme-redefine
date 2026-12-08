@@ -85,6 +85,7 @@ site_pv: 総アクセス数
 read-more: 全文を読む
 wordcount: 字
 min2read: 分
+read_time: 分で読めます
 changelog: ログを更新
 status: 状態
 
@@ -109,6 +110,7 @@ copyright:
   title: タイトル
   author: 作者
   link: リンク
+  published: 公開日
   create_time: で作成されました
   update_time: で更新されました
   license_title: 著作権宣言

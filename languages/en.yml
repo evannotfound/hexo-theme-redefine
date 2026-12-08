@@ -87,6 +87,7 @@ site_pv: Page views
 read_more: Read more
 wordcount: Words
 min2read: Mins
+read_time: min read
 status: Status
 
 # ----------------------------------------
@@ -109,6 +110,7 @@ copyright:
   author: Author
   title: Title
   link: Link
+  published: Published
   create_time: Created at
   update_time: Updated at
   license_title: License

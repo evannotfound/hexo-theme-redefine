@@ -87,6 +87,7 @@ site_pv: NOMBRE TOTAL DE PAGES VUES
 read_more: Lire la suite
 wordcount: Mots
 min2read: Min
+read_time: min de lecture
 status: Status
 
 # ----------------------------------------
@@ -109,6 +110,7 @@ copyright:
   author: Auteur
   title: Titre
   link: Lien
+  published: Publié le
   create_time: Créé à
   update_time: Mis à jour à
   license_title: Licence

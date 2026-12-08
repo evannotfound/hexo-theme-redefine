@@ -1,0 +1,33 @@
+<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-rd-gray-900 [&_ul]:m-0 [&_ul]:list-none [&_li]:m-0">
+    <% if (articleObject?.categories?.length) { %>
+        <div class="flex min-w-0 items-center gap-1.5">
+            <i class="fa-regular fa-folder-closed shrink-0 text-sm text-rd-gray-900" aria-hidden="true"></i>
+            <ul class="flex min-w-0 flex-wrap gap-1.5" aria-label="<%= __('categories') %>">
+                <% getCategoryPaths(articleObject.categories).forEach((categoryPath) => { %>
+                    <li data-post-category-path class="flex max-w-full items-center rounded-md border border-rd-gray-alpha-300 bg-rd-gray-100/30 px-2 py-0.5 text-xs">
+                        <% categoryPath.forEach((category, index) => { %>
+                            <% if (index > 0) { %><i class="fa-regular fa-angle-right mx-1 shrink-0 text-xs text-rd-gray-800" aria-hidden="true"></i><% } %>
+                            <a class="min-w-0 truncate text-rd-gray-900 hover:text-primary" href="<%- url_for(category.path) %>"><%= category.name %></a>
+                        <% }); %>
+                    </li>
+                <% }); %>
+            </ul>
+        </div>
+    <% } %>
+    <% if (articleObject?.tags?.length) { %>
+        <div class="flex min-w-0 items-center gap-1.5">
+            <i class="fa-regular fa-hashtag shrink-0 text-sm text-rd-gray-900" aria-hidden="true"></i>
+            <ul class="flex min-w-0 flex-wrap gap-0.5" aria-label="<%= __('tags') %>">
+                <% articleObject.tags.forEach((tag) => { %>
+                    <li class="max-w-full"><a class="max-w-full truncate rounded-full border border-rd-gray-alpha-300 bg-rd-gray-100/30 px-2 py-0.5 text-xs text-rd-gray-900 hover:text-primary" href="<%- url_for(tag.path) %>"><%= tag.name %></a></li>
+                <% }); %>
+            </ul>
+        </div>
+    <% } %>
+    <% if (is_post() && theme.global.website_counter.enable && theme.global.website_counter.post_pv) { %>
+        <span class="inline-flex items-center gap-1 sm:ml-auto">
+            <i class="fa-regular fa-eye" aria-hidden="true"></i>
+            <span id="busuanzi_value_page_pv"></span>
+        </span>
+    <% } %>
+</div>

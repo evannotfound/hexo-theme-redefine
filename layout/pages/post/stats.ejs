@@ -1,0 +1,25 @@
+<%
+    let temp_wordcount;
+    let temp_min2read;
+    try {
+        temp_wordcount = wordcount(articleObject.content);
+        temp_min2read = min2read(articleObject.content);
+    } catch (e) {
+        temp_wordcount = 0;
+        temp_min2read = 0;
+    }
+    const showReadingTime = is_post() && theme.hasOwnProperty('articles') && theme.articles.word_count.enable && theme.articles.word_count.min2read && temp_min2read;
+    const showWordCount = is_post() && theme.hasOwnProperty('articles') && theme.articles.word_count.enable && theme.articles.word_count.count && temp_wordcount;
+%>
+<div class="shrink-0 text-right text-sm text-rd-gray-900 leading-tight lowercase">
+    <% if (showReadingTime && showWordCount) { %>
+        <div class="group grid">
+            <span class="col-start-1 row-start-1 transition-opacity duration-300 group-hover:opacity-0"><%= temp_min2read %> <%- __('read_time') %></span>
+            <span class="col-start-1 row-start-1 opacity-0 transition-opacity duration-300 group-hover:opacity-100"><%= temp_wordcount %> <%- __('wordcount') %></span>
+        </div>
+    <% } else if (showReadingTime) { %>
+        <div><%= temp_min2read %> <%- __('read_time') %></div>
+    <% } else if (showWordCount) { %>
+        <div><%= temp_wordcount %> <%- __('wordcount') %></div>
+    <% } %>
+</div>

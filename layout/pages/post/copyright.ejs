@@ -1,34 +1,38 @@
-<div class="relative box-border w-full rounded-xl border border-rd-gray-alpha-400 bg-rd-gray-100 px-1.5 py-2.5 font-[family-name:var(--font-article-title)] text-base [&_ul]:ml-2.5 [&_li]:mb-1 [&_li]:overflow-hidden [&_li]:text-ellipsis [&_li]:whitespace-nowrap [&_li]:text-rd-gray-1000 [&_li:last-child]:mb-0">
-    <ul>
-        <li><strong><%- __('copyright.title') %>:</strong> <%= page.title %></li>
-        <li><strong><%- __('copyright.author') %>:</strong> <%=(typeof page.author === "string" && page.author) || page.author?.name || theme.info.author || config.author %></li>
-        <li><strong><%- __('copyright.create_time') %>:</strong> <%= date(page.date, `${config.date_format} ${config.time_format}`) %></li>
+<%
+    const licenseMap = {
+        all_rights_reserved: __('copyright.all_rights_reserved', theme.info.author),
+        cc_by: __('copyright.license_content', '<a class="text-primary underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>'),
+        cc_by_sa: __('copyright.license_content', '<a class="text-primary underline underline-offset-2" href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>'),
+        cc_by_nc: __('copyright.license_content', '<a class="text-primary underline underline-offset-2" href="https://creativecommons.org/licenses/by-nc/4.0">CC BY-NC 4.0</a>'),
+        cc_by_nd: __('copyright.license_content', '<a class="text-primary underline underline-offset-2" href="https://creativecommons.org/licenses/by-nd/4.0">CC BY-ND 4.0</a>'),
+        cc_by_nc_sa: __('copyright.license_content', '<a class="text-primary underline underline-offset-2" href="https://creativecommons.org/licenses/by-nc-sa/4.0">CC BY-NC-SA 4.0</a>'),
+        public_domain: __('copyright.public_domain'),
+    };
+    let licenseType = 'cc_by_nc_sa';
+    if (page.copyright && page.copyright !== "") {
+        licenseType = 'custom';
+    } else if (page.license && licenseMap[page.license]) {
+        licenseType = page.license;
+    } else if (theme.articles.copyright.default && licenseMap[theme.articles.copyright.default]) {
+        licenseType = theme.articles.copyright.default;
+    }
+    const articleUrl = getPostUrl((theme.info.url || config.url), page.path);
+%>
+<div class="relative box-border w-full rounded-xl border border-rd-gray-alpha-400 bg-rd-gray-100 px-1.5 py-2.5 font-[family-name:var(--font-article-title)] text-base text-rd-gray-1000">
+    <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1">
+        <dt class="text-rd-gray-900"><%- __('copyright.title') %></dt>
+        <dd class="min-w-0 truncate"><%= page.title %></dd>
+        <dt class="text-rd-gray-900"><%- __('copyright.author') %></dt>
+        <dd class="min-w-0 truncate"><%=(typeof page.author === "string" && page.author) || page.author?.name || theme.info.author || config.author %></dd>
+        <dt class="text-rd-gray-900"><%- __('copyright.published') %></dt>
+        <dd><time datetime="<%= date_xml(page.date) %>"><%= date(page.date, `${config.date_format} ${config.time_format}`) %></time></dd>
         <% if (page.updated && page.updated !== page.date) { %>
-            <li><strong><%- __('copyright.update_time') %>:</strong> <%= date(page.updated, `${config.date_format} ${config.time_format}`) %></li>
+            <dt class="text-rd-gray-900"><%- __('copyright.update_time') %></dt>
+            <dd><time datetime="<%= date_xml(page.updated) %>"><%= date(page.updated, `${config.date_format} ${config.time_format}`) %></time></dd>
         <% } %>
-        <li><strong><%- __('copyright.link') %>:</strong> <%= getPostUrl((theme.info.url || config.url), page.path) %></li>
-        <li>
-            <strong><%- __('copyright.license_title') %>:</strong>
-            <%
-                const licenseMap = {
-                    all_rights_reserved: __('copyright.all_rights_reserved', theme.info.author),
-                    cc_by: __('copyright.license_content', '<a class="font-bold" href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a>'),
-                    cc_by_sa: __('copyright.license_content', '<a class="font-bold" href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>'),
-                    cc_by_nc: __('copyright.license_content', '<a class="font-bold" href="https://creativecommons.org/licenses/by-nc/4.0">CC BY-NC 4.0</a>'),
-                    cc_by_nd: __('copyright.license_content', '<a class="font-bold" href="https://creativecommons.org/licenses/by-nd/4.0">CC BY-ND 4.0</a>'),
-                    cc_by_nc_sa: __('copyright.license_content', '<a class="font-bold" href="https://creativecommons.org/licenses/by-nc-sa/4.0">CC BY-NC-SA 4.0</a>'),
-                    public_domain: __('copyright.public_domain'),
-                };
-                let licenseType = 'cc_by_nc_sa';
-                if (page.copyright && page.copyright !== "") {
-                    licenseType = 'custom';
-                } else if (page.license && licenseMap[page.license]) {
-                    licenseType = page.license;
-                } else if (theme.articles.copyright.default && licenseMap[theme.articles.copyright.default]) {
-                    licenseType = theme.articles.copyright.default;
-                }
-            %>
-            <%- licenseType === 'custom' ? page.copyright : licenseMap[licenseType] %>
-        </li>
-    </ul>
+        <dt class="text-rd-gray-900"><%- __('copyright.link') %></dt>
+        <dd class="min-w-0 truncate"><a class="text-primary underline underline-offset-2" href="<%= articleUrl %>"><%= articleUrl %></a></dd>
+        <dt class="text-rd-gray-900"><%- __('copyright.license_title') %></dt>
+        <dd class="min-w-0"><%- licenseType === 'custom' ? page.copyright : licenseMap[licenseType] %></dd>
+    </dl>
 </div>

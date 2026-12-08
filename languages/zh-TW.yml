@@ -88,6 +88,7 @@ site_pv: 閱覽
 read_more: 繼續閱讀...
 wordcount: 字數
 min2read: 分鐘
+read_time: 分鐘閱讀
 status: 狀態
 
 # ----------------------------------------
@@ -111,6 +112,7 @@ copyright:
   author: 作者
   title: 標題
   link: 連結
+  published: 發布於
   create_time: 撰寫於
   update_time: 更新於
   license_title: 版權宣告

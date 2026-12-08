@@ -28,14 +28,14 @@
             <% } %>
         </header>
 
-        <% if (theme.info.author || config.author) { %>
-            <div class="mt-4 flex origin-top-left scale-90 flex-row items-center gap-2 px-2 sm:scale-100 sm:px-6 md:px-8">
+        <div class="mt-4 flex origin-top-left scale-90 items-stretch justify-between gap-4 px-2 sm:scale-100 sm:px-6 md:px-8">
+            <% if (theme.info.author || config.author) { %>
                 <div class="size-12 shrink-0 rounded-xl border border-rd-gray-alpha-400 p-px">
                     <%- image_tag((typeof page.avatar === "string" && page.avatar) || page.author?.avatar || theme.defaults.avatar, {
                         class: "h-full w-full rounded-[calc(0.75rem-1px)]"
                     }) %>
                 </div>
-                <div class="flex flex-col justify-between">
+                <div class="min-w-0 flex-1">
                     <div class="flex items-center">
                         <span class="text-lg font-semibold text-rd-gray-1000"><%= (typeof page.author === "string" && page.author) || page.author?.name || theme.info.author || config.author %></span>
                         <% if (theme.hasOwnProperty('articles') && theme.articles.author_label.enable === true) { %>
@@ -44,12 +44,13 @@
                     </div>
                     <%- partial('pages/post/meta', {articleObject: page}) %>
                 </div>
-            </div>
-        <% } else { %>
-            <div class="mt-4 origin-top-left scale-90 px-2 sm:scale-100 sm:px-6 md:px-8">
+            <% } else { %>
+                <div class="min-w-0 flex-1">
                 <%- partial('pages/post/meta', {articleObject: page}) %>
-            </div>
-        <% } %>
+                </div>
+            <% } %>
+            <%- partial('pages/post/stats', {articleObject: page}) %>
+        </div>
 
         <% if (page?.expires && page?.expires !== "") { %>
             <aside class="article-expire callout relative mx-2 mt-4 mb-4 flex flex-row items-center gap-2 rounded-xl border border-rd-gray-alpha-400 bg-(--callout-bg-color) p-3 pl-1 sm:mx-6 md:mx-8" id="expiration-container" data-kind="simple" data-variant="red" data-expires="<%= page.expires %>" data-updated="<%= page.updated %>" role="note" hidden>
@@ -61,20 +62,17 @@
             </aside>
         <% } %>
 
-        <div class="markdown-body mt-10 border-b border-rd-gray-alpha-400 px-2 pb-8 text-rd-gray-1000 [overflow-wrap:break-word] sm:px-6 md:px-8">
-            <%- page.content %>
+        <div class="mt-10 border-b border-rd-gray-alpha-400 px-2 pb-8 text-rd-gray-1000 [overflow-wrap:break-word] sm:px-6 md:px-8">
+            <div class="markdown-body">
+                <%- page.content %>
+            </div>
+            <div class="mt-8">
+                <%- partial('pages/post/links', {articleObject: page}) %>
+            </div>
         </div>
 
         <% if (theme.articles.copyright.enable || theme.articles.copyright === true) { %>
             <div class="my-8 w-full px-2 sm:px-6 md:px-8"><%- partial('pages/post/copyright') %></div>
-        <% } %>
-
-        <% if (page?.tags?.length) { %>
-            <ul class="mt-1.5 flex flex-wrap justify-center text-lg md:hidden">
-                <% page.tags.forEach((tag) => { %>
-                    <li class="mx-0.5"><a href="<%- url_for(tag.path) %>">#<%= tag.name %></a>&nbsp;</li>
-                <% }); %>
-            </ul>
         <% } %>
 
         <%- articleRecommendationGenerator(page) %>

@@ -86,6 +86,7 @@ site_pv: 总访问量
 read_more: 阅读全文
 wordcount: 字
 min2read: 分钟
+read_time: 分钟阅读
 changelog: 更新日志
 status: 状态
 
@@ -110,6 +111,7 @@ copyright:
   title: 标题
   author: 作者
   link: 链接
+  published: 发布于
   create_time: 创建于
   update_time: 更新于
   license_title: 版权声明

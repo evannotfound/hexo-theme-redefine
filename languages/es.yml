@@ -87,6 +87,7 @@ site_pv: TOTAL DE VISITAS
 read_more: Leer más
 wordcount: Palabras
 min2read: Minutos
+read_time: min de lectura
 status: Estado
 
 # ----------------------------------------
@@ -109,6 +110,7 @@ copyright:
   author: Autor
   title: Título
   link: Enlace
+  published: Publicado el
   create_time: Creado el
   update_time: Actualizado el
   license_title: Licencia
