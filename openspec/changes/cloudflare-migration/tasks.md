@@ -12,12 +12,20 @@ Validation: Next/eslint-config-next 16.4.6 + OpenNext 1.20.20 build and Wrangler
 
 Validation: packaging/mode tests, production build, preview/production generation and Workers dry-runs pass. Root `pnpm check` is blocked by the existing test expecting a dated URL for the undated `tab-folding-nesting-test.md` fixture. Docs typecheck passes; docs check reports six lint errors in untouched UI files.
 
-## 3. Version API
+## 3. Direct theme checks
 
-- [x] 3.1 Import the unchanged sibling tracker/tests into a private native TypeScript Worker workspace with KV, compatible public reads/health, scheduled-only refresh, and honest startup failures. Pass tracker/handler tests, typecheck, and dry-run; document seeding and runtime limits and commit this outcome.
+- [x] 3.1 Replace the theme API call with bounded npm latest/semver checks and configured-CDN installed-version production JS/CSS probes, sharing rendered URL resolution. Verify semantic precedence, informational independent failures, disabled CDN, custom parity, missing/unknown states and deadlines without live network; run theme build/generation checks and commit this outcome.
+
+Validation: 14 focused helper/version-check tests and the production build pass on Node 24.19.0. Controlled generation succeeds for default, optional, and developer configurations; the existing optional test still expects a dated URL for the undated nesting fixture.
 
 ## 4. CI and contributor guidance
 
-- [x] 4.1 Complete docs/API build/deploy CI with trusted-only runtime previews, update bilingual contributor guidance and agent instructions, remove owned Vercel deployment dependencies, and replace the fixture Blob link only if equivalence is verified (otherwise report the blocker). Validate affected workflows/packages and OpenSpec, provide operational prerequisites/rollback in conversation rather than a dedicated published guide without performing live actions, and commit this outcome.
+- [x] 4.1 Complete docs build/deploy CI with trusted-only runtime previews, update bilingual contributor guidance and agent instructions, remove owned demo/docs Vercel deployment dependencies, and replace the fixture Blob link only if equivalence is verified (otherwise report the blocker). Validate affected workflows/packages and OpenSpec, provide operational prerequisites/rollback in conversation rather than a dedicated published guide without performing live actions, and commit this outcome.
 
 Validation: final docs build packages its read-only cache (376 assets); Worker dry-run passes at 4164.89 KiB gzip. Workflow YAML and inline GitHub script syntax checks pass; these are not executed GitHub/cloud acceptance. Pinned Wrangler source confirms JSON `preview.urls[0]` and that `--ignore-base-config` affects Preview creation, not arbitrary existing secrets. Both fixture image URLs returned 404, so neither equivalence nor a replacement was established; retain links and report this cutover blocker. Live provisioning, deployments, runtime route acceptance, DNS/secrets changes and teardown remain unperformed.
+
+## 5. Standalone API deprecation
+
+- [x] 5.1 Remove the newly added API Worker/workflow/workspace and API-only dependencies, align active artifacts to demo/docs-only Cloudflare migration, and add the bilingual notice in the existing migration guide. Validate docs, lockfile and OpenSpec; commit separately without touching the live API, VPS, sibling repository, or unrelated staged work. Retirement timing remains undecided.
+
+Validation: frozen install under the unchanged dependency policy, docs typecheck, and strict OpenSpec validation pass. Docs check still reports six existing lint errors and one warning in untouched files. Prettier reports existing formatting differences elsewhere in both migration pages; the new notice sections pass formatting independently, without reformatting unrelated content.

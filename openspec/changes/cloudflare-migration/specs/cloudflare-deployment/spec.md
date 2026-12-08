@@ -2,7 +2,7 @@
 
 ### Requirement: Services deploy independently on Workers
 
-The monorepo MUST own independently deployable Hexo demo, Next.js/Fumadocs documentation, and native TypeScript version API services on Cloudflare Workers, not Pages. GitHub Actions MUST remain the CI/deployment orchestrator. Production demo, branch demo, docs, and API MUST retain `redefine.ohevan.com`, `redefine-preview.ohevan.com`, `redefine-docs.ohevan.com`, and `redefine-version.ohevan.com` respectively. npm and Aliyun theme publication MUST remain unaffected.
+The monorepo MUST own independently deployable Hexo demo and Next.js/Fumadocs documentation on Cloudflare Workers, not Pages. GitHub Actions MUST remain the CI/deployment orchestrator. Production demo, branch demo, and docs MUST retain `redefine.ohevan.com`, `redefine-preview.ohevan.com`, and `redefine-docs.ohevan.com` respectively. npm and Aliyun theme publication MUST remain unaffected. The standalone version API MUST NOT be migrated to Workers.
 
 #### Scenario: A service is prepared for deployment
 - **WHEN** a service's build succeeds
@@ -12,7 +12,7 @@ The monorepo MUST own independently deployable Hexo demo, Next.js/Fumadocs docum
 #### Scenario: Retained domains are cut over
 - **WHEN** approved domain migration completes
 - **THEN** each existing custom domain serves its corresponding service from Workers
-- **AND** existing published theme clients still use the version API's v2 URL without configuration changes
+- **AND** the existing live version API is left unchanged for old published clients pending separate retirement
 
 ### Requirement: Documentation retains its runtime behavior
 
@@ -34,7 +34,7 @@ Documentation MUST retain Next.js with Fumadocs and a server runtime packaged th
 
 ### Requirement: Previews respect code and binding trust
 
-PR generation MUST run without deployment credentials. Privileged static demo deployment MUST use trusted tooling/configuration and only the generated static payload from the verified originating successful workflow/PR head. It MUST NOT execute PR-controlled scripts, install PR dependencies, or load PR deployment configuration. Cloudflare Preview URLs MUST replace Vercel aliases. Docs runtime previews MUST require trusted or explicitly approved code and isolated non-production bindings/secrets; the API MUST NOT automatically deploy public fork previews.
+PR generation MUST run without deployment credentials. Privileged static demo deployment MUST use trusted tooling/configuration and only the generated static payload from the verified originating successful workflow/PR head. It MUST NOT execute PR-controlled scripts, install PR dependencies, or load PR deployment configuration. Cloudflare Preview URLs MUST replace Vercel aliases. Docs runtime previews MUST require trusted or explicitly approved code and isolated non-production bindings/secrets.
 
 #### Scenario: A fork contributes demo content
 - **WHEN** its unprivileged build produces the selected static artifact
@@ -48,11 +48,11 @@ PR generation MUST run without deployment credentials. Privileged static demo de
 #### Scenario: A runtime preview is requested
 - **WHEN** trusted or explicitly approved docs code is deployed for review
 - **THEN** it has no production secrets or production data bindings
-- **AND** any required KV/R2 or service bindings target isolated non-production resources
+- **AND** any required storage or service bindings target isolated non-production resources
 
 ### Requirement: Cutover requires explicit operational approval
 
-Implementation MUST report account/resource identifiers, permissions, plan/limits, snapshot seeding, domain routing, existing dashboard integrations, and owned asset replacement as cutover prerequisites directly in conversation, along with cutover and rollback instructions; a dedicated published cutover guide is not required. Missing values MUST NOT be guessed. Proposal approval or code implementation alone MUST NOT trigger resource creation, deployment, DNS/secret changes, sibling-repository changes, or old-infrastructure retirement. Contributor guidance MUST describe the new service ownership, commands, and preview restrictions in both English and Chinese.
+Implementation MUST report demo/docs account/resource identifiers, permissions, plan/limits, domain routing, existing dashboard integrations, and owned asset replacement as cutover prerequisites directly in conversation, along with cutover and rollback instructions; a dedicated published cutover guide is not required. Missing values MUST NOT be guessed. Proposal approval or code implementation alone MUST NOT trigger resource creation, deployment, DNS/secret changes, sibling-repository changes, or old-infrastructure retirement. Contributor guidance MUST describe the new service ownership, commands, and preview restrictions in both English and Chinese.
 
 #### Scenario: Infrastructure details are unavailable
 - **WHEN** code or rollout preparation lacks account IDs, resources, or permissions
@@ -66,5 +66,5 @@ Implementation MUST report account/resource identifiers, permissions, plan/limit
 
 #### Scenario: Cutover needs rollback
 - **WHEN** approved runtime acceptance or post-cutover observation fails
-- **THEN** the operational instructions provided in conversation permit restoring the previous deployment/domain/scheduler without deleting snapshot state
+- **THEN** the operational instructions provided in conversation permit restoring the previous demo/docs deployment and domain routing
 - **AND** old resources remain recoverable until retirement is explicitly approved

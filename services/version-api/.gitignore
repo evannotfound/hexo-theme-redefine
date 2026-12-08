@@ -1,4 +1,0 @@
-node_modules/
-.wrangler/
-wrangler.deploy.json
-.dev.vars*

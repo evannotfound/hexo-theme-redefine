@@ -1,7 +1,6 @@
 packages:
   - "dev/site"
   - "docs"
-  - "services/*"
 
 allowBuilds:
   '@parcel/watcher': true

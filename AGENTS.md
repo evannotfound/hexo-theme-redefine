@@ -13,10 +13,12 @@ package-specific command says otherwise.
   `dev/prepare-demo.mjs` packages generated regular files into ignored
   `dev/site/.cloudflare/static/`; privileged PR deploys must use trusted tooling
   and configuration, never PR-provided executable code.
-- Version service: private native TypeScript Worker in `services/version-api/`.
-  Run its `check` and `build` scripts for handler/tracker/type and dry-run checks.
-  Snapshot seeding, live deployment and scheduler/domain cutover are operator
-  actions, not implicit code verification.
+- Theme update/CDN checks belong in `scripts/events/welcome.js`: query npm
+  latest with semver and probe only the configured CDN's installed-version
+  production JS/CSS entries. Keep failures informational and requests bounded,
+  without retries or provider switching. Test with controlled network inputs.
+  The standalone API is deprecated, not a Cloudflare migration target; leave
+  its live service and sibling repository untouched pending separate retirement.
 - Theme defaults belong in the root `_config.yml`. Keep
   `dev/site/_config.redefine.yml` limited to intentional demo-only overrides;
   do not copy unchanged defaults into it.
@@ -105,9 +107,7 @@ Do not edit generated output directly:
   `dev/site/public/`, and `dev/site/themes/`.
 - Docs output: `docs/.source/`, `docs/.next/`, `docs/out/`,
   `docs/next-env.d.ts`, `docs/.open-next/`, and `docs/.wrangler/`.
-- Worker/demo deployment state: `dev/site/.cloudflare/`,
-  `dev/site/.wrangler/`, `services/version-api/.wrangler/`, and ignored
-  `services/version-api/wrangler.deploy.json`.
+- Demo deployment state: `dev/site/.cloudflare/` and `dev/site/.wrangler/`.
 - Release-note preview: `release-notes.md`.
 
 Build outputs may be generated for verification, but ordinary PRs must not

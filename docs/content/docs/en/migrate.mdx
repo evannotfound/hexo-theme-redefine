@@ -3,6 +3,23 @@ title: Migration Guide
 description: Redefine major-release style-system changes and the steps for migrating from v1 to v2.
 ---
 
+## Standalone Version API Deprecation
+
+The standalone version API is deprecated. Updated themes query npm's `latest`
+tag directly and compare semantic versions for installable updates. With CDN
+enabled, the build machine probes only `js/build/main.js` and
+`css/build/theme.css` for the **installed theme version** on the configured CDN.
+Custom CDNs use the same URLs as page rendering.
+
+Each request has a 3-second deadline, without retries or provider switching.
+Logs distinguish available, missing (HTTP 404/410), and unknown (timeout,
+network, or other errors); these checks never stop site generation. The two
+entry probes do not establish availability of all assets or global CDN nodes.
+
+Previously published themes still call the old API and do not switch
+automatically. The existing service remains unchanged, and no retirement date
+has been decided or announced. Update the theme before its eventual retirement.
+
 ## Native CSS Major-Release Migration
 
 This major release moves theme styling to published native CSS and Tailwind
