@@ -5,6 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:worker": "opennextjs-cloudflare build",
+    "deploy:check": "wrangler deploy --dry-run",
+    "deploy": "opennextjs-cloudflare deploy",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "fumadocs-mdx && next typegen && tsc --noEmit",
@@ -12,6 +15,7 @@
     "postinstall": "fumadocs-mdx"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "1.20.20",
     "@icons-pack/react-simple-icons": "^13.8.0",
     "@orama/orama": "^3.1.18",
     "@orama/stopwords": "^3.1.18",
@@ -29,7 +33,7 @@
     "fumadocs-ui": "16.4.7",
     "lucide-react": "^0.562.0",
     "motion": "^12.26.2",
-    "next": "16.1.1",
+    "next": "16.4.6",
     "next-themes": "^0.4.6",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
@@ -37,17 +41,20 @@
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261201.1",
     "@tailwindcss/postcss": "^4.1.18",
     "@types/mdx": "^2.0.13",
     "@types/node": "^25.0.5",
     "@types/react": "^19.2.8",
     "@types/react-dom": "^19.2.3",
     "eslint": "^9.39.2",
-    "eslint-config-next": "16.1.1",
+    "eslint-config-next": "16.4.6",
     "postcss": "^8.5.6",
     "prettier": "^3.8.0",
     "prettier-plugin-tailwindcss": "^0.7.2",
     "tailwindcss": "^4.1.18",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "rclone.js": "0.6.6",
+    "wrangler": "4.170.0"
   }
 }

@@ -78,6 +78,15 @@ Theme npm and Aliyun publication are unaffected.
 
 ## Build and Reset
 
+The docs retain the Next.js + Fumadocs runtime and deploy to Workers through
+OpenNext. Next.js and `eslint-config-next` use matching `16.4.6` versions with
+adapter `1.20.20`; recheck compatibility when upgrading. Run
+`pnpm --dir docs build:worker` to generate `.open-next/`, then
+`pnpm --dir docs deploy:check` to check Worker packaging without deployment.
+The current build uses the static-assets incremental cache, without R2 or queues.
+Locale proxy, search, and Markdown routes remain unchanged. Proxy support is
+experimental; a passing build is not live acceptance.
+
 Run these commands from the repository root:
 
 ```bash

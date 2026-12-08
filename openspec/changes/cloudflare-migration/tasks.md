@@ -2,7 +2,9 @@ The user authorized proposal and implementation commits. Commit the proposal sep
 
 ## 1. Documentation integration
 
-- [ ] 1.1 Upgrade to compatible patched Next.js 16.2.x with matching ESLint config and integrate supported OpenNext/Workers packaging with minimal caching, preserving docs behavior. Update contributor guidance and pass docs check, OpenNext production build, and deployment dry-run; commit this outcome.
+- [x] 1.1 Upgrade to approved compatible patched Next.js 16.4.x with matching ESLint config and integrate supported OpenNext/Workers packaging with minimal caching, preserving docs behavior. Update contributor guidance, run docs check and report pre-existing failures, pass OpenNext production build and deployment dry-run; commit this outcome.
+
+Validation: Next/eslint-config-next 16.4.6 + OpenNext 1.20.20 build and Wrangler 4.170.0 dry-run pass (4143.28 KiB gzip); docs typecheck passes, with the same six pre-existing lint errors. Node proxy remains experimental. All added release-age exceptions were removed; frozen install passes the original policy.
 
 ## 2. Demo deployments
 

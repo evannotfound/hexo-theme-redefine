@@ -16,7 +16,7 @@ The monorepo MUST own independently deployable Hexo demo, Next.js/Fumadocs docum
 
 ### Requirement: Documentation retains its runtime behavior
 
-Documentation MUST retain Next.js with Fumadocs and a server runtime packaged through compatible OpenNext, using a latest patched compatible Next.js 16.2.x and matching `eslint-config-next`. It MUST preserve bilingual MDX, current locale routing/default `en`, legacy redirects, Markdown rewrites and endpoints, Mandarin search behavior, generated social images, and existing UI. It MUST NOT substitute a static-export rewrite or fixed-English redirects.
+Documentation MUST retain Next.js with Fumadocs and a server runtime packaged through compatible OpenNext, using compatible patched Next.js 16.4.x and matching `eslint-config-next`. It MUST preserve bilingual MDX, current locale routing/default `en`, legacy redirects, Markdown rewrites and endpoints, Mandarin search behavior, generated social images, and existing UI. It MUST NOT substitute a static-export rewrite or fixed-English redirects.
 
 #### Scenario: A reader accesses localized documentation
 - **WHEN** the reader follows an existing English or Chinese route or locale redirect

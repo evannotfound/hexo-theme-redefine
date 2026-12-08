@@ -5,7 +5,7 @@ The demo, documentation, and version API currently depend on Vercel deployment i
 ## What Changes
 
 - Serve the canonical Hexo demo from Workers Static Assets, not Pages. Keep production and preview build modes and GitHub Actions' unprivileged-build/privileged-deploy separation.
-- Keep Next.js and Fumadocs for documentation, upgrade to a compatible latest patched Next.js 16.2.x and matching `eslint-config-next`, and package the runtime with OpenNext for Workers.
+- Keep Next.js and Fumadocs for documentation, upgrade to compatible patched Next.js 16.4.x and matching `eslint-config-next`, and package the runtime with OpenNext for Workers. The user approved 16.4.x because adapters supporting the existing locale proxy no longer accept 16.2.x.
 - Import the sibling version tracker and its tests into `services/version-api` as a native TypeScript Worker, with Workers KV holding the existing v3 snapshot. Preserve public v1/v2/v3 reads, health semantics, and confirmed CDN state.
 - **BREAKING**: remove the API's authenticated HTTP refresh route and `CRON_SECRET` in the target service. Cloudflare scheduled events every five minutes replace the VPS HTTP cron.
 - Replace Vercel deployment credentials, prebuilt format, and `vercel.app` aliases with Workers deployments and supported Cloudflare previews. Keep `redefine.ohevan.com`, `redefine-preview.ohevan.com`, `redefine-docs.ohevan.com`, and `redefine-version.ohevan.com`.

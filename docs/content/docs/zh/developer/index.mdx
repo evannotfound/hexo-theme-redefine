@@ -52,6 +52,8 @@ pnpm dev
 
 ## 构建与清理
 
+文档站保留 Next.js + Fumadocs 运行时，通过 OpenNext 部署到 Workers。Next.js 与 `eslint-config-next` 使用匹配的 `16.4.6`，适配器为 `1.20.20`；升级时应重新检查兼容范围。`pnpm --dir docs build:worker` 生成 `.open-next/`，`pnpm --dir docs deploy:check` 检查 Worker 打包，不部署。当前构建使用静态资源增量缓存，无需 R2 或队列。语言代理、搜索和 Markdown 路由保持不变；代理支持仍为实验性，构建通过不等同于线上验收。
+
 请在仓库根目录执行以下命令：
 
 ```bash

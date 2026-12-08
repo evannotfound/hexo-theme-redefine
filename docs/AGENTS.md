@@ -21,6 +21,10 @@ docs-package implementation details.
   is intentionally being updated.
 - Dev server: `pnpm dev` (Next.js dev)
 - Production build: `pnpm build`
+- Workers production bundle: `pnpm build:worker` (OpenNext)
+- Workers packaging check: `pnpm deploy:check` (Wrangler dry-run; no upload)
+- Live Workers deployment: `pnpm deploy` after a production bundle, only when
+  explicitly authorized and account credentials/domain setup are ready.
 - Start prod server: `pnpm start`
 - Lint: `pnpm lint` (eslint-config-next core-web-vitals)
 - Typecheck: `pnpm typecheck` (fumadocs-mdx + next typegen + tsc)
@@ -124,7 +128,8 @@ docs-package implementation details.
 ## Linting rules
 
 - ESLint config extends Next core-web-vitals.
-- Ignored paths: `.next`, `out`, `build`, `.source`, `next-env.d.ts`.
+- Ignored paths: `.next`, `.open-next`, `.wrangler`, `out`, `build`, `.source`,
+  `next-env.d.ts`.
 - Fix lint issues before requesting review.
 
 ## Dependency notes
@@ -133,6 +138,13 @@ docs-package implementation details.
   root).
 - Use `pnpm` for installs unless maintainer requests npm/yarn.
 - React 19 + Next 16; follow app router patterns.
+- Next and eslint-config-next stay on matching patched versions compatible with
+  OpenNext. Preserve `src/proxy.ts` locale behavior; Node proxy support remains
+  experimental in OpenNext, so a passing build is not runtime acceptance.
+- Current prerendered content uses OpenNext's read-only static-assets cache.
+  Do not add R2, revalidation queues, or tag caches without an actual need.
+- Runtime previews are trusted-only; never deploy fork runtime code with
+  production resources. `.open-next/` and `.wrangler/` are generated state.
 
 ## Content generation
 

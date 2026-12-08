@@ -39,7 +39,7 @@ The demo continues root install/build/link/generate, using `dev/site-mode.mjs`: 
 
 ### 2. Keep the docs runtime and use the smallest supported OpenNext setup
 
-Upgrade `next` and `eslint-config-next` together from 16.1.1 to the latest patched compatible 16.2.x available when implementing. Resolve and pin compatible OpenNext/Wrangler versions against the adapter's actual peer range and shared lockfile; do not bypass version checks. Retain Fumadocs core/UI 16.4.7 and MDX 14.2.5 unless the selected supported combination requires a coordinated change.
+Upgrade `next` and `eslint-config-next` together from 16.1.1 to compatible patched 16.4.x. The user approved this adjustment after published npm metadata showed that OpenNext's proxy-supporting releases no longer accept 16.2.x; current OpenNext 1.20.20 requires Next >=16.4.5 and Wrangler ^4.148.0. Resolve and pin compatible versions against the actual peer range and shared lockfile, using sufficiently aged dependencies rather than expanding release-age bypasses. Retain Fumadocs core/UI 16.4.7 and MDX 14.2.5 unless the selected supported combination requires a coordinated change.
 
 Preserve filesystem bilingual MDX, MDX configuration, the legacy redirect helper, Markdown rewrites/routes, `images.unoptimized`, Mandarin search behavior, and `next/og` social images. Preserve the Fumadocs locale behavior in `docs/src/proxy.ts` and the current default `en`; a fixed English redirect is not an equivalent replacement.
 

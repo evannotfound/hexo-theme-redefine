@@ -11,19 +11,10 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   workerd: true
+  rclone.js: true
 
 minimumReleaseAgeExclude:
   - postcss@8.5.26
-  - '@cloudflare/workerd-darwin-64@1.20261207.1'
-  - '@cloudflare/workerd-darwin-arm64@1.20261207.1'
-  - '@cloudflare/workerd-linux-64@1.20261207.1'
-  - '@cloudflare/workerd-linux-arm64@1.20261207.1'
-  - '@cloudflare/workerd-windows-64@1.20261207.1'
-  - '@cloudflare/workers-types@5.20261207.1'
-  - '@cloudflare/workers-utils@0.63.0'
-  - miniflare@5.20261207.0
-  - workerd@1.20261207.1
-  - wrangler@4.172.0
 
 onlyBuiltDependencies:
   - "@parcel/watcher"
@@ -33,3 +24,4 @@ onlyBuiltDependencies:
   - sharp
   - unrs-resolver
   - workerd
+  - rclone.js
