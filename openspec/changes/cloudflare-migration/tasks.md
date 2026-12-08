@@ -10,7 +10,7 @@ The user authorized proposal and implementation commits. Commit the proposal sep
 
 ## 3. Version API
 
-- [ ] 3.1 Import the unchanged sibling tracker/tests into a private native TypeScript Worker workspace with KV, compatible public reads/health, scheduled-only refresh, and honest startup failures. Pass tracker/handler tests, typecheck, and dry-run; document seeding and runtime limits and commit this outcome.
+- [x] 3.1 Import the unchanged sibling tracker/tests into a private native TypeScript Worker workspace with KV, compatible public reads/health, scheduled-only refresh, and honest startup failures. Pass tracker/handler tests, typecheck, and dry-run; document seeding and runtime limits and commit this outcome.
 
 ## 4. CI and cutover guidance
 
