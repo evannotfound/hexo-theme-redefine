@@ -12,7 +12,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: pr-preview-deploy-${{ github.event.workflow_run.head_repository.full_name || github.repository }}-${{ github.event.workflow_run.head_branch || github.event.workflow_run.id }}
+  group: pr-preview-deploy-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 jobs:
@@ -21,143 +21,98 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: PR Preview
-      url: ${{ steps.deploy-to-vercel.outputs.PREVIEW_URL }}
-
+      url: ${{ steps.deploy.outputs.url }}
     steps:
-      - name: Checkout workflow source
+      - name: Resolve current PR
+        id: pr
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const { owner, repo } = context.repo;
+            if (run.repository.full_name !== `${owner}/${repo}`) {
+              throw new Error("Unexpected workflow repository");
+            }
+            const prs = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: "open",
+              head: `${run.head_repository.owner.login}:${run.head_branch}`,
+            });
+            const pr = prs.find(pr =>
+              pr.base.ref === "dev" &&
+              pr.head.sha === run.head_sha &&
+              pr.head.repo.full_name === run.head_repository.full_name
+            );
+            if (!pr) {
+              core.notice("No current open PR matches this build; skip deployment");
+              return;
+            }
+            core.setOutput("number", String(pr.number));
+
+      - name: Checkout trusted deployment source
+        if: steps.pr.outputs.number != ''
         uses: actions/checkout@v6
         with:
-          repository: ${{ github.event.workflow_run.head_repository.full_name }}
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.event.repository.default_branch }}
 
       - name: Set up pnpm and Node.js
+        if: steps.pr.outputs.number != ''
         uses: pnpm/setup@v2
         with:
           runtime: node@24
           install: false
 
-      - name: Resolve PR Info
-        id: pr
-        uses: actions/github-script@v9
-        with:
-          script: |
-            const run = context.payload.workflow_run
-            const { owner, repo } = context.repo
-            const workflowRunPr = run.pull_requests && run.pull_requests[0]
-            const runHeadSha = run.head_sha || (workflowRunPr && workflowRunPr.head && workflowRunPr.head.sha)
-            let pr = workflowRunPr || null
+      - name: Install trusted deployment tooling
+        if: steps.pr.outputs.number != ''
+        run: pnpm install --filter redefine-demo-site --frozen-lockfile --ignore-scripts
 
-            if (!pr && runHeadSha) {
-              try {
-                const { data: prsByCommit } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
-                  owner,
-                  repo,
-                  commit_sha: runHeadSha,
-                  per_page: 100,
-                })
-                pr = prsByCommit.find((item) => item.head && item.head.sha === runHeadSha) || prsByCommit[0] || null
-              } catch (error) {
-                core.warning(`Failed to resolve PR by commit ${runHeadSha}: ${error.message}`)
-              }
-            }
-
-            if (!pr) {
-              const headOwner = run.head_repository && run.head_repository.owner && run.head_repository.owner.login
-              const headBranch = run.head_branch
-              if (headOwner && headBranch) {
-                try {
-                  const prsByHead = await github.paginate(github.rest.pulls.list, {
-                    owner,
-                    repo,
-                    head: `${headOwner}:${headBranch}`,
-                    state: "all",
-                    per_page: 100,
-                  })
-                  pr = prsByHead.find((item) => item.head && item.head.sha === runHeadSha) || prsByHead[0] || null
-                } catch (error) {
-                  core.warning(
-                    `Failed to resolve PR by head ${headOwner}:${headBranch}: ${error.message}`,
-                  )
-                }
-              }
-            }
-
-            if (!pr) {
-              const runHeadRepo = run.head_repository && run.head_repository.full_name
-              core.setFailed(
-                `No PR found for workflow run ${run.id}. head_sha=${runHeadSha || "unknown"}, head_branch=${run.head_branch || "unknown"}, head_repository=${runHeadRepo || "unknown"}`,
-              )
-              return
-            }
-            core.setOutput("number", String(pr.number))
-            core.setOutput("head_sha", (pr.head && pr.head.sha) || runHeadSha || "")
-
-      - name: Download Prebuilt Artifact
+      - name: Download static artifact from this run
+        if: steps.pr.outputs.number != ''
         uses: actions/download-artifact@v4
         with:
-          name: vercel-prebuilt
-          path: vercel-prebuilt
+          name: demo-static
+          path: ${{ runner.temp }}/demo-static
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
 
-      - name: Extract Prebuilt Output
+      - name: Prepare static-only deployment
+        if: steps.pr.outputs.number != ''
+        run: node dev/prepare-demo.mjs "$RUNNER_TEMP/demo-static"
+
+      - name: Publish Cloudflare Preview
+        if: steps.pr.outputs.number != ''
+        id: deploy
+        working-directory: dev/site
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: |
-          mkdir -p deploy
-          tar -xzf vercel-prebuilt/vercel-prebuilt.tgz -C deploy
-
-      # Install Vercel CLI first to avoid bug with next step
-      - name: Install Vercel CLI
-        run: pnpm add --global vercel@latest
-
-
-      - name: Deploy to Vercel
-        id: deploy-to-vercel
-        uses: EvanNotFound/vercel-deployment-for-github-actions@v1.2.2
-        with:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          WORKING_DIRECTORY: deploy
-          VERCEL_SCOPE: ${{ secrets.VERCEL_SCOPE }}
-          PRODUCTION: false
-          GITHUB_DEPLOYMENT: false
-          PREBUILT: true
-          DEPLOY_PR_FROM_FORK: true
-          ALIAS_DOMAINS: |
-            redefine-preview-pr-${{ steps.pr.outputs.number }}.vercel.app
+          pnpm exec wrangler preview --name "pr-$PR_NUMBER" --ignore-base-config --json > "$RUNNER_TEMP/preview.json"
+          echo "url=$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/preview.json")" >> "$GITHUB_OUTPUT"
 
       - name: Comment Preview URL
-        if: ${{ steps.deploy-to-vercel.outputs.PREVIEW_URL != '' }}
+        if: steps.deploy.outputs.url != ''
         uses: actions/github-script@v9
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
         with:
           script: |
-            const prNumber = Number("${{ steps.pr.outputs.number }}")
-            const previewUrl = "${{ steps.deploy-to-vercel.outputs.PREVIEW_URL }}"
-            const marker = "<!-- vercel-preview -->"
-            const body = `${marker}\nPreview: ${previewUrl}`
-            const { owner, repo } = context.repo
-            const { data: comments } = await github.rest.issues.listComments({
-              owner,
-              repo,
-              issue_number: prNumber,
-            })
-            const existing = comments.find((comment) =>
-              comment.body && comment.body.includes(marker)
-            )
+            const issue_number = Number(process.env.PR_NUMBER);
+            const marker = "<!-- cloudflare-preview -->";
+            const body = `${marker}\nPreview: ${process.env.PREVIEW_URL}`;
+            const { owner, repo } = context.repo;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number,
+            });
+            const existing = comments.find(comment =>
+              comment.user.type === "Bot" && comment.body?.includes(marker)
+            );
             if (existing) {
               await github.rest.issues.updateComment({
-                owner,
-                repo,
-                comment_id: existing.id,
-                body,
-              })
+                owner, repo, comment_id: existing.id, body,
+              });
             } else {
-              await github.rest.issues.createComment({
-                owner,
-                repo,
-                issue_number: prNumber,
-                body,
-              })
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
             }

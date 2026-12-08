@@ -36,6 +36,8 @@ yarn.lock
 /dev/site/themes
 /dev/site/.source
 /dev/site/node_modules
+/dev/site/.cloudflare/
+/dev/site/.wrangler/
 /connect.lock
 /coverage
 /libpeerconnection.log

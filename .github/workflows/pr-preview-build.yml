@@ -26,9 +26,6 @@ jobs:
           runtime: node@24
           cache: true
 
-      - name: Install Dependencies
-        run: pnpm install --frozen-lockfile
-
       - name: Build Theme Assets
         run: pnpm build
 
@@ -41,19 +38,10 @@ jobs:
       - name: Build Hexo Site
         run: pnpm --dir dev/site exec hexo generate
 
-      - name: Prepare Vercel Prebuilt Output
-        run: |
-          mkdir -p dev/site/.vercel/output/static
-          printf '{"version":3}' > dev/site/.vercel/output/config.json
-          cp -R dev/site/public/. dev/site/.vercel/output/static/
-
-      - name: Package Vercel Prebuilt Output
-        run: tar -C dev/site -czf vercel-prebuilt.tgz .vercel/output
-
-      - name: Upload Vercel Prebuilt Artifact
+      - name: Upload Static Demo Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: vercel-prebuilt
-          path: vercel-prebuilt.tgz
+          name: demo-static
+          path: dev/site/public/
           if-no-files-found: error
           retention-days: 7

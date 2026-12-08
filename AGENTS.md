@@ -9,6 +9,14 @@ package-specific command says otherwise.
 - Root theme: `_config.yml`, `languages/`, `layout/`, `scripts/`, and `source/`.
 - Demo fixtures and site configuration: `dev/site/`. Never edit the generated
   link at `dev/site/themes/redefine/`.
+- Demo deployments use Workers Static Assets via `dev/site/wrangler.jsonc`.
+  `dev/prepare-demo.mjs` packages generated regular files into ignored
+  `dev/site/.cloudflare/static/`; privileged PR deploys must use trusted tooling
+  and configuration, never PR-provided executable code.
+- Version service: private native TypeScript Worker in `services/version-api/`.
+  Run its `check` and `build` scripts for handler/tracker/type and dry-run checks.
+  Snapshot seeding, live deployment and scheduler/domain cutover are operator
+  actions, not implicit code verification.
 - Theme defaults belong in the root `_config.yml`. Keep
   `dev/site/_config.redefine.yml` limited to intentional demo-only overrides;
   do not copy unchanged defaults into it.

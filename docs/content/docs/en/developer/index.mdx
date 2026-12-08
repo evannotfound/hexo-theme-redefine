@@ -60,6 +60,22 @@ assets. CI disables developer mode before generating every deployed site. PR
 and branch previews use checked-out assets with CDN disabled, while the
 production demo preserves the configured versioned CDN behavior.
 
+The demo deploys through Cloudflare Workers Static Assets (not Pages). Production
+on `main` retains `redefine.ohevan.com`; the `dev` branch preview retains
+`redefine-preview.ohevan.com`. PR comments use the Preview URL returned by
+Cloudflare instead of `vercel.app` aliases. Build and deploy jobs remain separate:
+PR builds have no deployment credentials, and deployment receives only generated
+static files, using trusted-branch tooling/configuration without executing PR
+scripts. Platform control files and symlinks are excluded from the static package.
+
+`node dev/prepare-demo.mjs` packages generated output into ignored
+`dev/site/.cloudflare/static/`. `pnpm --dir dev/site deploy:check` checks packaging
+without uploading. Live deployment needs separate approval and
+`CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN` in the corresponding GitHub deployment
+environment, with confirmed Worker names, domain permissions, and environment
+protection rules. Do not edit generated `.cloudflare/` or `.wrangler/` state.
+Theme npm and Aliyun publication are unaffected.
+
 ## Build and Reset
 
 Run these commands from the repository root:

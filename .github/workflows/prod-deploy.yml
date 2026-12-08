@@ -1,67 +1,55 @@
 name: Prod Deploy
-env:
-  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
 on:
   workflow_dispatch:
   push:
-    branches:
-    - main
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-prod-deploy
+  cancel-in-progress: false
 
 jobs:
-  production-deployment:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/setup@v2
+        with:
+          runtime: node@24
+          cache: true
+      - run: pnpm build
+      - run: node dev/site-mode.mjs production
+      - run: node dev/link-theme.mjs
+      - run: pnpm --dir dev/site exec hexo generate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-static
+          path: dev/site/public/
+          if-no-files-found: error
+
+  deploy:
+    needs: build
     runs-on: ubuntu-latest
     environment:
       name: Production
       url: https://redefine.ohevan.com
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Set up pnpm and Node.js
-        uses: pnpm/setup@v2
+      - uses: actions/checkout@v6
+      - uses: pnpm/setup@v2
         with:
           runtime: node@24
-          cache: true
-          cache-dependency-path: pnpm-lock.yaml
           install: false
-
-      - name: Install Dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build theme assets
-        run: pnpm build
-
-      - name: Configure Production Mode
-        run: node dev/site-mode.mjs production
-
-      - name: Link Local Theme
-        run: node dev/link-theme.mjs
-
-      - name: Build Hexo Site
-        run: pnpm --dir dev/site exec hexo generate
-
-      - name: Prepare Vercel Prebuilt Output
-        run: |
-          mkdir -p dev/site/.vercel/output/static
-          printf '{"version":3}' > dev/site/.vercel/output/config.json
-          cp -R dev/site/public/. dev/site/.vercel/output/static/
-
-      - name: Install Vercel CLI
-        run: pnpm add --global vercel@latest
-
-      - name: Deploy to Vercel Action
-        uses: EvanNotFound/vercel-deployment-for-github-actions@v1.2.2
+      - run: pnpm install --filter redefine-demo-site --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
         with:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          WORKING_DIRECTORY: ${{ github.workspace }}/dev/site
-          VERCEL_SCOPE: ${{ secrets.VERCEL_SCOPE }}
-          PRODUCTION: true
-          GITHUB_DEPLOYMENT: false
-          PREBUILT: true
-          DEPLOY_PR_FROM_FORK: true
-          PR_PREVIEW_DOMAIN: "redefine-preview-pr-{PR}.vercel.app"
+          name: demo-static
+          path: ${{ runner.temp }}/demo-static
+      - run: node dev/prepare-demo.mjs "$RUNNER_TEMP/demo-static"
+      - run: pnpm --dir dev/site deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

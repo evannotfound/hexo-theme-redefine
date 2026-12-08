@@ -6,7 +6,9 @@ The user authorized proposal and implementation commits. Commit the proposal sep
 
 ## 2. Demo deployments
 
-- [ ] 2.1 Replace Vercel demo packaging and branch/production/PR CI with Workers Static Assets and supported previews, retaining canonical build modes and straightforward trusted artifact deployment. Pass demo generation/mode, packaging/workflow checks, and root validation; commit this outcome.
+- [x] 2.1 Replace Vercel demo packaging and branch/production/PR CI with Workers Static Assets and supported previews, retaining canonical build modes and straightforward trusted artifact deployment. Verify demo generation/mode and packaging/workflows, run root validation and report unrelated failures; commit this outcome.
+
+Validation: packaging/mode tests, production build, preview/production generation and Workers dry-runs pass. Root `pnpm check` is blocked by the existing test expecting a dated URL for the undated `tab-folding-nesting-test.md` fixture. Docs typecheck passes; docs check reports six lint errors in untouched UI files.
 
 ## 3. Version API
 

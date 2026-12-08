@@ -46,6 +46,10 @@ pnpm dev
 
 本地执行 `pnpm dev` 时会启用主题开发模式，并使用当前检出的主题资源。CI 在生成所有部署站点前都会关闭开发模式。PR 和分支预览使用当前检出的资源并关闭 CDN；生产演示站则保留配置中的版本化 CDN 行为。
 
+演示站部署使用 Cloudflare Workers Static Assets（不是 Pages）。`main` 的生产站保留 `redefine.ohevan.com`，`dev` 的分支预览保留 `redefine-preview.ohevan.com`；PR 评论使用 Cloudflare 返回的预览 URL，不再提供 `vercel.app` 别名。构建和部署作业分离：PR 构建没有部署凭据，部署作业只接收生成的静态文件，并使用受信任分支的工具和配置，不执行 PR 提供的脚本。平台控制文件和符号链接不会进入静态部署包。
+
+`node dev/prepare-demo.mjs` 将已生成的站点整理到被忽略的 `dev/site/.cloudflare/static/`。`pnpm --dir dev/site deploy:check` 只检查打包，不上传。实际部署需要单独批准，并在 GitHub 对应部署环境中配置 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`，确认 Worker 名称、域名权限及环境保护规则。不要手动编辑 `.cloudflare/` 或 `.wrangler/` 生成状态。主题 npm 和 Aliyun 发布流程不受影响。
+
 ## 构建与清理
 
 请在仓库根目录执行以下命令：

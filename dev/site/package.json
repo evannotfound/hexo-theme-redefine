@@ -2,8 +2,16 @@
   "name": "redefine-demo-site",
   "version": "0.0.0",
   "private": true,
+  "scripts": {
+    "deploy:check": "wrangler deploy --env=\"\" --dry-run",
+    "deploy": "wrangler deploy --env=\"\"",
+    "deploy:preview": "wrangler deploy --env preview"
+  },
   "hexo": {
     "version": "7.3.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.172.0"
   },
   "dependencies": {
     "autoprefixer": "^10.4.15",
