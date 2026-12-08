@@ -143,6 +143,8 @@ docs-package implementation details.
   experimental in OpenNext, so a passing build is not runtime acceptance.
 - Current prerendered content uses OpenNext's read-only static-assets cache.
   Do not add R2, revalidation queues, or tag caches without an actual need.
+- `build:worker` includes cache assets in the deployable artifact. The adapter's
+  required rclone peer is installed but its unused binary download is denied.
 - Runtime previews are trusted-only; never deploy fork runtime code with
   production resources. `.open-next/` and `.wrangler/` are generated state.
 
@@ -175,7 +177,8 @@ docs-package implementation details.
 ## Testing and verification checklist
 
 - Run `pnpm check` for code changes.
-- Run `pnpm dev` to verify page rendering and MDX output.
+- Do not start a server/browser for validation unless explicitly requested.
+  Workers build/dry-run checks do not establish runtime route acceptance.
 - For MDX changes, verify both `zh` and `en` versions.
 - From the repository root, use `pnpm --dir docs check` and
   `pnpm --dir docs dev`.

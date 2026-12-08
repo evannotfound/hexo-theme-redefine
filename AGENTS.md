@@ -22,6 +22,10 @@ package-specific command says otherwise.
   do not copy unchanged defaults into it.
 - Documentation content: `docs/content/docs/{zh,en}/`; documentation app code:
   `docs/src/`. Follow `docs/AGENTS.md` for all `docs/**` work.
+- Docs Worker packaging uses `pnpm --dir docs build:worker` followed by
+  `deploy:check`; `.open-next/` includes its read-only static cache and must not
+  be committed. Production runtime deploys come from `main`; docs previews are
+  same-repository only and API fork PRs never deploy.
 - Keep changes in the owning package. For cross-package behavior, run each
   affected package's checks.
 - Use pnpm `11.20.0` and Node.js 24.x. Change dependencies in the owning
@@ -100,7 +104,10 @@ Do not edit generated output directly:
 - Demo state: `dev/site/_multiconfig.yml`, `dev/site/db.json`,
   `dev/site/public/`, and `dev/site/themes/`.
 - Docs output: `docs/.source/`, `docs/.next/`, `docs/out/`,
-  `docs/next-env.d.ts`.
+  `docs/next-env.d.ts`, `docs/.open-next/`, and `docs/.wrangler/`.
+- Worker/demo deployment state: `dev/site/.cloudflare/`,
+  `dev/site/.wrangler/`, `services/version-api/.wrangler/`, and ignored
+  `services/version-api/wrangler.deploy.json`.
 - Release-note preview: `release-notes.md`.
 
 Build outputs may be generated for verification, but ordinary PRs must not

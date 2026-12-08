@@ -11,7 +11,7 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   workerd: true
-  rclone.js: true
+  rclone.js: false
 
 minimumReleaseAgeExclude:
   - postcss@8.5.26
@@ -24,4 +24,3 @@ onlyBuiltDependencies:
   - sharp
   - unrs-resolver
   - workerd
-  - rclone.js

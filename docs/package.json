@@ -5,9 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:worker": "opennextjs-cloudflare build",
+    "build:worker": "opennextjs-cloudflare build && node scripts/prepare-worker.mjs",
     "deploy:check": "wrangler deploy --dry-run",
-    "deploy": "opennextjs-cloudflare deploy",
+    "deploy": "wrangler deploy",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "fumadocs-mdx && next typegen && tsc --noEmit",
