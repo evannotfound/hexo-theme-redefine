@@ -1,0 +1,17 @@
+The user authorized proposal and implementation commits. Commit the proposal separately, then deliver the following coherent outcomes. Live provisioning, deployments, DNS/secrets/dashboard changes, and retirement remain outside this work.
+
+## 1. Documentation integration
+
+- [ ] 1.1 Upgrade to compatible patched Next.js 16.2.x with matching ESLint config and integrate supported OpenNext/Workers packaging with minimal caching, preserving docs behavior. Update contributor guidance and pass docs check, OpenNext production build, and deployment dry-run; commit this outcome.
+
+## 2. Demo deployments
+
+- [ ] 2.1 Replace Vercel demo packaging and branch/production/PR CI with Workers Static Assets and supported previews, retaining canonical build modes and straightforward trusted artifact deployment. Pass demo generation/mode, packaging/workflow checks, and root validation; commit this outcome.
+
+## 3. Version API
+
+- [ ] 3.1 Import the unchanged sibling tracker/tests into a private native TypeScript Worker workspace with KV, compatible public reads/health, scheduled-only refresh, and honest startup failures. Pass tracker/handler tests, typecheck, and dry-run; document seeding and runtime limits and commit this outcome.
+
+## 4. CI and cutover guidance
+
+- [ ] 4.1 Complete docs/API build/deploy CI with trusted-only runtime previews, update bilingual guidance and agent instructions, remove owned Vercel deployment dependencies, and replace the fixture Blob link only if equivalence is verified (otherwise report the blocker). Validate affected workflows/packages and OpenSpec, record operational prerequisites/rollback without performing live actions, and commit this outcome.
