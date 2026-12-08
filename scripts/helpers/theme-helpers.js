@@ -4,6 +4,7 @@
 
 const url = require("url");
 const { ensurePrefix } = require("../utils/log-prefix");
+const cdnUrl = require("../utils/cdn-url");
 const { version } = require("../../package.json");
 const themeVersion = version;
 
@@ -114,24 +115,7 @@ hexo.extend.helper.register("renderJS", function (path, options = {}) {
     path = (isDeveloperMode ? "js/" : "js/build/") + path;
   }
 
-  const cdnProviders = {
-    zstatic:
-      "https://s4.zstatic.net/ajax/libs/hexo-theme-redefine/:version/:path",
-    cdnjs:
-      "https://cdnjs.cloudflare.com/ajax/libs/hexo-theme-redefine/:version/:path",
-    unpkg: "https://unpkg.com/hexo-theme-redefine@:version/source/:path",
-    jsdelivr:
-      "https://cdn.jsdelivr.net/npm/hexo-theme-redefine@:version/source/:path",
-    aliyun:
-      "https://evan.beee.top/projects/hexo-theme-redefine@:version/source/:path",
-    npmmirror:
-      "https://registry.npmmirror.com/hexo-theme-redefine/:version/files/source/:path",
-    custom: this.theme.cdn.custom_url,
-  };
-
   const cdnPathHandle = (path) => {
-    const cdnBase =
-      cdnProviders[this.theme.cdn.provider] || cdnProviders.npmmirror;
     let scriptTag;
 
     const typeAttr = module ? 'type="module"' : "";
@@ -139,18 +123,7 @@ hexo.extend.helper.register("renderJS", function (path, options = {}) {
     const swupAttr = swupReload ? "data-swup-reload-script" : "";
 
     if (this.theme.cdn.enable) {
-      if (this.theme.cdn.provider === "custom") {
-        const customUrl = cdnBase
-          .replace(":version", themeVersion)
-          .replace(":path", path);
-        scriptTag = `<script ${typeAttr} src="${
-          this.theme.cdn.enable ? customUrl : _js({ src: path })
-        }" ${swupAttr}></script>`;
-      } else {
-        scriptTag = `<script ${typeAttr} src="${cdnBase
-          .replace(":version", themeVersion)
-          .replace(":path", path)}" ${swupAttr}></script>`;
-      }
+      scriptTag = `<script ${typeAttr} src="${cdnUrl(this.theme.cdn, path)}" ${swupAttr}></script>`;
     } else {
       scriptTag = _js({
         src: path,
@@ -177,37 +150,11 @@ hexo.extend.helper.register("renderJS", function (path, options = {}) {
 hexo.extend.helper.register("renderCSS", function (path) {
   const _css = hexo.extend.helper.get("css").bind(hexo);
 
-  const cdnProviders = {
-    zstatic:
-      "https://s4.zstatic.net/ajax/libs/hexo-theme-redefine/:version/:path",
-    cdnjs:
-      "https://cdnjs.cloudflare.com/ajax/libs/hexo-theme-redefine/:version/:path",
-    unpkg: "https://unpkg.com/hexo-theme-redefine@:version/source/:path",
-    jsdelivr:
-      "https://cdn.jsdelivr.net/npm/hexo-theme-redefine@:version/source/:path",
-    aliyun:
-      "https://evan.beee.top/projects/hexo-theme-redefine@:version/source/:path",
-    npmmirror:
-      "https://registry.npmmirror.com/hexo-theme-redefine/:version/files/source/:path",
-    custom: this.theme.cdn.custom_url,
-  };
-
   const cdnPathHandle = (path) => {
-    const cdnBase =
-      cdnProviders[this.theme.cdn.provider] || cdnProviders.npmmirror;
     let cssLink;
 
     if (this.theme.cdn.enable) {
-      if (this.theme.cdn.provider === "custom") {
-        const customUrl = cdnBase
-          .replace(":version", themeVersion)
-          .replace(":path", path);
-        cssLink = `<link rel="stylesheet" href="${customUrl}">`;
-      } else {
-        cssLink = `<link rel="stylesheet" href="${cdnBase
-          .replace(":version", themeVersion)
-          .replace(":path", path)}">`;
-      }
+      cssLink = `<link rel="stylesheet" href="${cdnUrl(this.theme.cdn, path)}">`;
     } else {
       cssLink = _css(path);
     }

@@ -2,72 +2,80 @@
  * Theme Redefine
  * welcome.js
  */
+"use strict";
+
 const { version } = require("../../package.json");
+const http = require("http");
 const https = require("https");
+const semver = require("semver");
 const { ensurePrefix } = require("../utils/log-prefix");
+const cdnUrl = require("../utils/cdn-url");
 
 hexo.on("ready", async () => {
-  const timeout = 3000;
-
-  async function fetchRedefineInfo() {
-    return new Promise((resolve, reject) => {
-      https
-        .get(
-          `https://redefine-version.ohevan.com/api/v2/info`,
-          { timeout: timeout },
-          (response) => {
-            if (response.statusCode < 200 || response.statusCode > 299) {
-              logFailedInfo();
-              return reject(
-                new Error(
-                  `Failed to load page, status code: ${response.statusCode}`,
-                ),
-              );
-            }
-            let data = "";
-            response.on("data", (chunk) => {
-              data += chunk;
-            });
-            response.on("end", () => {
-              try {
-                const jsonData = JSON.parse(data);
-
-                if (jsonData.status !== "success") {
-                  logFailedInfo();
-                  return reject(
-                    new Error(`Failed to fetch data: ${jsonData.message}`),
-                  );
-                }
-
-                const redefineData = jsonData.data;
-
-                logInfo(redefineData);
-                checkVersionAndCDNAvailability(redefineData);
-                resolve();
-              } catch (error) {
-                logFailedInfo();
-                reject(new Error(`JSON parse failed: ${error.message}`));
-              }
-            });
-          },
-        )
-        .on("error", (error) => {
-          reject(error);
-        });
-    });
-  }
-
   try {
-    await fetchRedefineInfo();
+    const response = await request("https://registry.npmjs.org/hexo-theme-redefine/latest");
+    if (response.statusCode < 200 || response.statusCode > 299) {
+      throw new Error(`HTTP ${response.statusCode}`);
+    }
+    const latest = JSON.parse(response.body)?.version;
+    if (typeof latest !== "string" || !semver.valid(latest)) {
+      throw new Error("npm returned an invalid version");
+    }
+    logInfo(latest);
+    if (semver.gt(latest, version)) {
+      hexo.log.warn(
+        `\x1b[33m%s\x1b[0m`,
+        ensurePrefix(`v${version} is outdated, please update to v${latest}!`),
+      );
+    }
   } catch (error) {
+    logFailedInfo();
     hexo.log.warn(ensurePrefix(`Check latest version failed: ${error}`));
-    hexo.locals.set(`cdnTestStatus_cdnjs`, 404);
-    hexo.locals.set(`cdnTestStatus_zstatic`, 404);
-    hexo.locals.set(`cdnTestStatus_npmMirror`, 404);
   }
+
+  const cdn = hexo.theme.config.cdn;
+  if (!cdn?.enable) return;
+
+  await Promise.all(["js/build/main.js", "css/build/theme.css"].map(async (path) => {
+    const label = `Configured CDN entry ${path} (v${version})`;
+    try {
+      const { statusCode } = await request(cdnUrl(cdn, path), "HEAD");
+      if (statusCode >= 200 && statusCode <= 299) {
+        hexo.log.info(ensurePrefix(`${label}: available from this build machine.`));
+      } else if (statusCode === 404 || statusCode === 410) {
+        hexo.log.warn(ensurePrefix(`${label}: missing (HTTP ${statusCode}).`));
+      } else {
+        hexo.log.warn(ensurePrefix(`${label}: unknown (HTTP ${statusCode}).`));
+      }
+    } catch (error) {
+      hexo.log.warn(ensurePrefix(`${label}: unknown (${error.message}).`));
+    }
+  }));
 });
 
-function logInfo(data) {
+function request(url, method = "GET") {
+  let timer;
+  return new Promise((resolve, reject) => {
+    const transport = new URL(url).protocol === "http:" ? http : https;
+    const req = transport.request(url, { method }, (response) => {
+      response.on("error", reject);
+      if (method === "HEAD" || response.statusCode < 200 || response.statusCode > 299) {
+        resolve({ statusCode: response.statusCode });
+        req.destroy();
+        return;
+      }
+      let body = "";
+      response.setEncoding("utf8");
+      response.on("data", (chunk) => { body += chunk; });
+      response.on("end", () => resolve({ statusCode: response.statusCode, body }));
+    });
+    req.on("error", reject);
+    timer = setTimeout(() => req.destroy(new Error("Request timed out")), 3000);
+    req.end();
+  }).finally(() => clearTimeout(timer));
+}
+
+function logInfo(latest) {
   hexo.log.info(
     `
       +======================================================================================+
@@ -78,7 +86,7 @@ function logInfo(data) {
       |     | | |  _  | |___| |  | | |___  |  _ <| |___| |_| | |___|  _|  | || |\\  | |___    |
       |     |_| |_| |_|_____|_|  |_|_____| |_| \\_\\_____|____/|_____|_|   |___|_| \\_|_____|   |
       |                                                                                      |
-      |                            current v${version}  latest v${data.npmVersion}                             |
+      |                            current v${version}  latest v${latest}                             |
       |                  https://github.com/EvanNotFound/hexo-theme-redefine                 |
       +======================================================================================+
                       `,
@@ -101,61 +109,4 @@ function logFailedInfo() {
       +======================================================================================+
        `,
   );
-}
-
-function checkVersionAndCDNAvailability(data) {
-  if (data.npmVersion > version) {
-    hexo.log.warn(
-      `\x1b[33m%s\x1b[0m`,
-      ensurePrefix(
-        `v${version} is outdated, please update to v${data.npmVersion}!`,
-      ),
-    );
-  }
-
-  if (!hexo.theme.config.cdn?.enable) {
-    return;
-  }
-
-  if (data.npmMirrorCDN) {
-    hexo.log.info(
-      `\x1b[32m%s\x1b[0m`,
-      ensurePrefix(`CDN available: NPMMirror (Recommended)`),
-    );
-    hexo.locals.set(`cdnTestStatus_npmMirror`, 200);
-  } else {
-    hexo.log.warn(
-      `\x1b[31m%s\x1b[0m`,
-      ensurePrefix(`NPMMirror CDN is unavailable yet.`),
-    );
-    hexo.locals.set(`cdnTestStatus_npmMirror`, 404);
-  }
-
-  if (data.zstaticCDN) {
-    hexo.log.info(
-      `\x1b[32m%s\x1b[0m`,
-      ensurePrefix(`CDN available: ZStatic`),
-    );
-    hexo.locals.set(`cdnTestStatus_zstatic`, 200);
-  } else {
-    hexo.log.warn(
-      `\x1b[31m%s\x1b[0m`,
-      ensurePrefix(`ZStatic CDN is unavailable yet.`),
-    );
-    hexo.locals.set(`cdnTestStatus_zstatic`, 404);
-  }
-
-  if (data.cdnjsCDN) {
-    hexo.log.info(
-      `\x1b[32m%s\x1b[0m`,
-      ensurePrefix(`CDN available: CDNJS`),
-    );
-    hexo.locals.set(`cdnTestStatus_cdnjs`, 200);
-  } else {
-    hexo.log.warn(
-      `\x1b[31m%s\x1b[0m`,
-      ensurePrefix(`CDNJS CDN is unavailable yet.`),
-    );
-    hexo.locals.set(`cdnTestStatus_cdnjs`, 404);
-  }
 }

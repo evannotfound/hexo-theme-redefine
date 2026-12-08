@@ -11,6 +11,9 @@ importers:
       number-flow:
         specifier: ^0.6.2
         version: 0.6.2
+      semver:
+        specifier: ^7.8.5
+        version: 7.8.5
     devDependencies:
       '@tailwindcss/cli':
         specifier: ^4.3.3
