@@ -88,8 +88,30 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: pnpm/setup@v2
+        with:
+          runtime: node@24
+          cache: true
+      - run: pnpm --dir docs check
+      - run: pnpm --dir docs build:worker
+      - run: pnpm --dir docs deploy:check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs-worker
+          path: docs/.open-next/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
   npm:
-    needs: check
+    needs: [check, docs]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -115,7 +137,7 @@ jobs:
         run: pnpm publish --provenance --tag latest
 
   aliyun:
-    needs: check
+    needs: [check, docs]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -210,8 +232,8 @@ jobs:
           fi
 
   publish:
-    needs: [check, notes, npm, aliyun]
-    if: ${{ !cancelled() && needs.check.result == 'success' && needs.npm.result == 'success' && needs.aliyun.result == 'success' }}
+    needs: [check, docs, notes, npm, aliyun]
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.docs.result == 'success' && needs.npm.result == 'success' && needs.aliyun.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -262,7 +284,7 @@ jobs:
     if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
-      name: Production
+      name: demo-production
       url: https://redefine.ohevan.com
     steps:
       - uses: actions/checkout@v6
@@ -294,6 +316,47 @@ jobs:
         run: node dev/prepare-demo.mjs "$RUNNER_TEMP/demo-static"
       - if: steps.latest.outputs.current == 'true'
         run: pnpm --dir dev/site deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  deploy-docs:
+    needs: [check, docs, publish]
+    if: ${{ !cancelled() && needs.docs.result == 'success' && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: docs-production
+      url: https://redefine-docs.ohevan.com
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - uses: pnpm/setup@v2
+        with:
+          runtime: node@24
+          install: false
+      - run: pnpm install --filter . --filter redefine-docs --frozen-lockfile --ignore-scripts
+      - name: Require latest published stable release
+        id: latest
+        uses: actions/github-script@v9
+        env:
+          RELEASE_VERSION: ${{ needs.check.outputs.version }}
+        with:
+          script: |
+            const { isLatestRelease } = await import(`${process.env.GITHUB_WORKSPACE}/dev/release.mjs`);
+            const releases = await github.paginate(github.rest.repos.listReleases, {
+              ...context.repo, per_page: 100,
+            });
+            const current = isLatestRelease(process.env.RELEASE_VERSION, releases);
+            core.setOutput("current", String(current));
+            if (!current) core.notice("This is not the latest completed stable release; skip docs deployment.");
+      - uses: actions/download-artifact@v4
+        if: steps.latest.outputs.current == 'true'
+        with:
+          name: docs-worker
+          path: docs/.open-next/
+      - if: steps.latest.outputs.current == 'true'
+        run: pnpm --dir docs deploy
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

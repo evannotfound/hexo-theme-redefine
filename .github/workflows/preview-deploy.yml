@@ -35,7 +35,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     environment:
-      name: Dev Preview
+      name: demo-staging
       url: https://redefine-preview.ohevan.com
     steps:
       - uses: actions/checkout@v6

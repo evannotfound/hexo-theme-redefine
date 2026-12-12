@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "redefine-demo",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": false,
+  "preview_urls": true,
+  "assets": {
+    "directory": ".cloudflare/static",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "redefine.ohevan.com", "custom_domain": true }
+  ],
+  "previews": {},
+  "env": {
+    "preview": {
+      "name": "redefine-demo-preview",
+      "routes": [
+        { "pattern": "redefine-preview.ohevan.com", "custom_domain": true }
+      ]
+    }
+  }
+}

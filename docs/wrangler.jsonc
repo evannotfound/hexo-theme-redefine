@@ -12,4 +12,17 @@
   "preview_urls": true,
   "previews": {},
   "routes": [{ "pattern": "redefine-docs.ohevan.com", "custom_domain": true }],
+  "env": {
+    "staging": {
+      "name": "redefine-docs-staging",
+      "assets": {
+        "directory": ".open-next/assets",
+        "binding": "ASSETS",
+      },
+      "workers_dev": true,
+      "preview_urls": true,
+      "previews": {},
+      "routes": [],
+    },
+  },
 }

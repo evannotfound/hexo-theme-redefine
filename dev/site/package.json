@@ -2,18 +2,17 @@
   "name": "redefine-demo-site",
   "version": "0.0.0",
   "private": true,
-  "type": "module",
   "scripts": {
-    "deploy:check": "cf deploy .cloudflare/static --dry-run",
-    "deploy": "cf deploy .cloudflare/static",
-    "deploy:preview": "cf deploy .cloudflare/static --mode preview"
+    "deploy:check": "wrangler deploy --env=\"\" --dry-run",
+    "deploy": "wrangler deploy --env=\"\"",
+    "deploy:preview": "wrangler deploy --env preview"
   },
   "hexo": {
     "version": "7.3.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261201.1",
-    "cf": "1.1.0"
+    "wrangler": "4.170.0"
   },
   "dependencies": {
     "autoprefixer": "^10.4.15",
