@@ -2,7 +2,7 @@
 
 ### Requirement: Services deploy independently on Workers
 
-The monorepo MUST own independently deployable Hexo demo and Next.js/Fumadocs documentation on Cloudflare Workers, not Pages. GitHub Actions MUST remain the CI/deployment orchestrator. Production demo, branch demo, and docs MUST retain `redefine.ohevan.com`, `redefine-preview.ohevan.com`, and `redefine-docs.ohevan.com` respectively. Both packages MUST pin Wrangler `4.170.0`. Production demo and docs MUST deploy from the latest completed stable release tag after npm, Aliyun, and GitHub Release publication complete; relevant `main` pushes MUST deploy persistent staging without publishing npm or updating production. Docs staging MUST use Worker `redefine-docs-staging` and its generated `workers.dev` URL without a new custom domain. The standalone version API MUST NOT be migrated to Workers.
+The monorepo MUST own independently deployable Hexo demo and Next.js/Fumadocs documentation on Cloudflare Workers, not Pages. GitHub Actions MUST remain the CI/deployment orchestrator. Production demo and docs MUST retain `redefine.ohevan.com` and `redefine-docs.ohevan.com` respectively, on Workers `redefine-demo` and `redefine-docs`. Both packages MUST pin Wrangler `4.170.0`. Production demo and docs MUST deploy from the latest completed stable release tag after npm, Aliyun, and GitHub Release publication complete; relevant `main` pushes MUST update named `staging` Previews under those same Workers without publishing npm or updating production. PRs MUST use separate named `pr-N` Previews. Previews MUST use native generated URLs without a separate staging Worker, Wrangler environment, or custom Preview routing. All demo jobs MUST use repository secret `CF_DEMO_TOKEN`, and all docs jobs MUST use `CF_DOCS_TOKEN`, exported as `CLOUDFLARE_API_TOKEN` with the shared `CLOUDFLARE_ACCOUNT_ID` unchanged and no broad-token fallback. The standalone version API MUST NOT be migrated to Workers.
 
 #### Scenario: A service is prepared for deployment
 - **WHEN** a service's build succeeds
@@ -11,7 +11,7 @@ The monorepo MUST own independently deployable Hexo demo and Next.js/Fumadocs do
 
 #### Scenario: Retained domains are cut over
 - **WHEN** approved domain migration completes
-- **THEN** each existing custom domain serves its corresponding service from Workers
+- **THEN** each production custom domain serves its corresponding service from Workers
 - **AND** the existing live version API is left unchanged for old published clients pending separate retirement
 
 #### Scenario: An older docs release is rerun

@@ -11,13 +11,5 @@
   "routes": [
     { "pattern": "redefine.ohevan.com", "custom_domain": true }
   ],
-  "previews": {},
-  "env": {
-    "preview": {
-      "name": "redefine-demo-preview",
-      "routes": [
-        { "pattern": "redefine-preview.ohevan.com", "custom_domain": true }
-      ]
-    }
-  }
+  "previews": {}
 }

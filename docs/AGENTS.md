@@ -21,16 +21,16 @@ docs-package implementation details.
   is intentionally being updated.
 - Dev server: `pnpm dev` (Next.js dev)
 - Production build: `pnpm build`
-- Workers production bundle: `pnpm build:worker` (OpenNext)
-- Workers staging bundle: `pnpm build:worker:staging` (OpenNext, `staging` env)
+- Workers bundle for production and Previews: `pnpm build:worker` (OpenNext)
 - Workers packaging check: `pnpm deploy:check` (Wrangler dry-run; no upload)
 - Both demo and docs pin Wrangler `4.170.0`. Keep Next.js and eslint-config-next
   at `16.4.6` and OpenNext at `1.20.20`; no framework or adapter replacement is
   part of this deployment migration.
 - Live Workers deployment: `pnpm deploy` after a production bundle, only when
   explicitly authorized and account credentials/domain setup are ready.
-- Live staging deployment: `pnpm deploy:staging` after the staging bundle, with
-  the same authorization requirement.
+- Live staging Preview: run `pnpm exec wrangler preview` with
+  `--name staging --ignore-base-config --json` after the Worker bundle,
+  with the same authorization requirement. PR Previews use `--name pr-N`.
 - Start prod server: `pnpm start`
 - Lint: `pnpm lint` (eslint-config-next core-web-vitals)
 - Typecheck: `pnpm typecheck` (fumadocs-mdx + next typegen + tsc)
@@ -153,18 +153,27 @@ docs-package implementation details.
   required rclone peer is installed but its unused binary download is denied.
 - Runtime previews are trusted-only; never deploy fork runtime code with
   production resources. `.open-next/` and `.wrangler/` are generated state.
-- PRs target `main`; relevant pushes deploy `docs-staging` to Worker
-  `redefine-docs-staging` using the `staging` config in `wrangler.jsonc`.
-  Use its generated `workers.dev` URL, with no custom domain.
+- PRs target `main`; relevant pushes deploy the named `staging` Preview under
+  Worker `redefine-docs`, using its generated Preview URL. Do not use a
+  separate Wrangler environment or staging Worker.
 - `docs-production` deploys the latest successfully published stable `vX.Y.Z`
   tag after npm, Aliyun, and GitHub Release publication complete. It retains
   Worker `redefine-docs` and `redefine-docs.ohevan.com`. The latest completed
   stable GitHub Release check prevents an older run from rolling docs back.
-- Same-repository PRs may deploy `docs-pr-preview`; these runtime previews
-  remain separate from persistent staging. The GitHub environment rules are
+- Same-repository PRs may deploy named `pr-N` Previews under `redefine-docs`;
+  these remain separate from the named `staging` Preview. GitHub rules are
   Tag `v*` for `docs-production`, Branch `main` for `docs-staging`, and Branch
   `refs/pull/*/merge` for `docs-pr-preview`. Credentials stay once in repository
   Actions secrets; environments control restrictions and approvals.
+  All docs deployments export `CF_DOCS_TOKEN` as `CLOUDFLARE_API_TOKEN`.
+  Keep the shared `CLOUDFLARE_ACCOUNT_ID`, with no broad-token fallback.
+  Name the token `github-redefine-docs`, with Workers Editor scoped to the
+  existing `redefine-docs` Worker. Bootstrap Workers and configure domains
+  separately with appropriate privileges.
+- Keep `ASSETS` at the top level; Previews upload their own static/cache assets.
+  The read-only cache needs no self-reference service binding or revalidation
+  queue. Do not add a Preview service binding that calls deployed production.
+  Keep production routes outside `previews`.
 
 ## Content generation
 

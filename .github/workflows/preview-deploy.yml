@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: demo-staging
-      url: https://redefine-preview.ohevan.com
+      url: ${{ steps.deploy.outputs.url }}
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/setup@v2
@@ -49,7 +49,13 @@ jobs:
           name: demo-static
           path: ${{ runner.temp }}/demo-static
       - run: node dev/prepare-demo.mjs "$RUNNER_TEMP/demo-static"
-      - run: pnpm --dir dev/site deploy:preview
+      - id: deploy
+        working-directory: dev/site
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_DEMO_TOKEN }}
+        run: |
+          pnpm exec wrangler preview --name staging --ignore-base-config --json > "$RUNNER_TEMP/demo-staging-preview.json"
+          url=$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/demo-staging-preview.json")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Demo staging: $url" >> "$GITHUB_STEP_SUMMARY"

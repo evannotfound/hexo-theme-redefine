@@ -46,9 +46,9 @@ pnpm dev
 
 本地执行 `pnpm dev` 时会加载开发覆盖配置。所有部署演示站都使用已跟踪的演示站设置和主题默认值，关闭开发模式及 CDN，不改写配置文件。每次部署的模板、CSS 和 JavaScript 均来自同一次检出；主题用户仍可使用原有 CDN 选项。
 
-`main` 是唯一长期分支，PR 均以 `main` 为目标。相关变更推送到 `main` 后会更新演示站和文档的持久 staging 环境；合并不会发布 npm，也不会更新生产站点。稳定演示站 `redefine.ohevan.com` 和生产文档站 `redefine-docs.ohevan.com` 都在最新稳定 `vX.Y.Z` 标签的 npm、Aliyun 和 GitHub Release 发布完成后，从该标签构建并部署。`dev/` 工具目录继续保留。
+`main` 是唯一长期分支，PR 均以 `main` 为目标。相关变更推送到 `main` 后会更新演示站和文档各自名为 `staging` 的 Preview；合并不会发布 npm，也不会更新生产站点。稳定演示站 `redefine.ohevan.com` 和生产文档站 `redefine-docs.ohevan.com` 都在最新稳定 `vX.Y.Z` 标签的 npm、Aliyun 和 GitHub Release 发布完成后，从该标签构建并部署。`dev/` 工具目录继续保留。
 
-演示站 Worker `redefine-demo` 和 `redefine-demo-preview` 分别保留 `redefine.ohevan.com` 和 `redefine-preview.ohevan.com`。生产文档 Worker 仍为 `redefine-docs`；文档 staging 使用 `docs/wrangler.jsonc` 中的 `staging` 环境及独立 Worker `redefine-docs-staging`，访问 Cloudflare 生成的 `workers.dev` URL，不配置新自定义域名。PR 预览与这两个持久 staging 环境相互独立。
+只使用两个 Worker：`redefine-demo` 和 `redefine-docs`，生产域名分别为 `redefine.ohevan.com` 和 `redefine-docs.ohevan.com`。每个 Worker 下的 `staging` Preview 用于主分支，`pr-N` Preview 用于对应 PR；不使用独立 staging Worker 或 Wrangler 环境。staging 和 PR 均访问 Cloudflare 生成的 Preview URL，工作流将其写入 GitHub 部署环境及作业摘要，不配置自定义预览路由。现有独立 staging Worker 在替代预览通过线上验收前保留，不在本次代码变更中删除。
 
 GitHub 部署环境使用以下名称及规则类型：
 
@@ -56,22 +56,31 @@ GitHub 部署环境使用以下名称及规则类型：
 | ----------------- | -------- | ------------------- | -------------------------------------- |
 | `demo-production` | Tag      | `v*`                | 完成发布后的稳定演示站                 |
 | `docs-production` | Tag      | `v*`                | 完成发布后的生产文档                   |
-| `demo-staging`    | Branch   | `main`              | 持久演示站 staging                     |
-| `docs-staging`    | Branch   | `main`              | 持久文档 staging                       |
+| `demo-staging`    | Branch   | `main`              | 演示站命名 `staging` Preview           |
+| `docs-staging`    | Branch   | `main`              | 文档命名 `staging` Preview             |
 | `demo-pr-preview` | Branch   | `main`              | 受信任 `workflow_run` 部署 PR 静态产物 |
 | `docs-pr-preview` | Branch   | `refs/pull/*/merge` | 仅同仓库 PR 的运行时预览               |
 
-`CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN` 只需在仓库 Actions secrets 中配置一次；部署环境用于分支、标签限制及审批，不重复存储凭据。
+共享的 `CLOUDFLARE_ACCOUNT_ID` 保持不变。以下两个令牌各授予 **Workers Editor**，且仅限对应的一个已存在 Worker；令牌值只在仓库 Settings → Secrets and variables → Actions 中各存储一次：
+
+| Worker          | 令牌名称               | 仓库 secret     | 用途                               |
+| --------------- | ---------------------- | --------------- | ---------------------------------- |
+| `redefine-demo` | `github-redefine-demo` | `CF_DEMO_TOKEN` | 演示站生产部署、staging 与 PR 预览 |
+| `redefine-docs` | `github-redefine-docs` | `CF_DOCS_TOKEN` | 文档生产部署、staging 与 PR 预览   |
+
+工作流将选中的 secret 传给 `CLOUDFLARE_API_TOKEN`，不回退到宽泛令牌。每个服务的生产、staging 和 PR 预览共用一个令牌。GitHub 部署环境用于分支、标签限制及审批，不重复存储凭据。
+
+启用 CI 部署前，先使用具备相应权限的管理凭据单独完成 Worker 创建及生产域名配置。日常 CI 令牌只负责向已准备好的 Worker 部署；域名设置仍由维护者单独处理。
 
 演示站部署使用 Cloudflare Workers Static Assets（不是 Pages）和 `dev/site/wrangler.jsonc`；演示站与文档统一固定使用 Wrangler `4.170.0`。PR 评论使用 Cloudflare 返回的预览 URL，不再提供 `vercel.app` 别名。构建和部署作业分离：PR 构建没有部署凭据，演示站部署作业只接收生成的静态文件，并通过 `main` 上受信任的 `workflow_run` 使用工具和配置，不执行 PR 提供的脚本。平台控制文件和符号链接不会进入静态部署包。文档运行时 PR 预览仅允许同仓库 PR，不部署 fork 代码。
 
-`node dev/prepare-demo.mjs` 将已生成的站点整理到被忽略的 `dev/site/.cloudflare/static/`。`pnpm --dir dev/site deploy:check` 只检查打包，不上传。`pnpm --dir dev/site deploy:preview` 选择 `preview` 环境中的 `redefine-demo-preview` Worker 及预览域名；`pnpm --dir dev/site deploy` 选择默认环境中的 `redefine-demo`。实际部署需要单独批准，并确认 Worker 名称及域名权限。不要手动编辑 `.cloudflare/` 或 `.wrangler/` 生成状态。
+`node dev/prepare-demo.mjs` 将已生成的站点整理到被忽略的 `dev/site/.cloudflare/static/`。`pnpm --dir dev/site deploy:check` 只检查打包，不上传；`pnpm --dir dev/site deploy` 向 `redefine-demo` 生产部署。在 `dev/site` 或 `docs` 中执行 `pnpm exec wrangler preview --name staging --ignore-base-config --json` 可更新对应 Worker 的 staging Preview，PR 使用 `--name pr-N`。预览配置使用本地 `previews` 块，不继承生产路由或 Dashboard Base 配置；资源目录保留在顶层。实际部署需要单独批准。不要手动编辑 `.cloudflare/` 或 `.wrangler/` 生成状态。
 
 ## 构建与清理
 
 文档站保留 Next.js + Fumadocs 运行时，通过 OpenNext 部署到 Workers。Next.js 与 `eslint-config-next` 使用匹配的 `16.4.6`，适配器为 `1.20.20`；升级时应重新检查兼容范围。`pnpm --dir docs build:worker` 生成 `.open-next/`，`pnpm --dir docs deploy:check` 检查 Worker 打包，不部署。当前构建使用静态资源增量缓存，无需 R2 或队列。语言代理、搜索和 Markdown 路由保持不变；代理支持仍为实验性，构建通过不等同于线上验收。
 
-文档 staging 使用 `pnpm --dir docs build:worker:staging` 构建，并通过 `pnpm --dir docs deploy:staging` 部署；生产部署使用默认环境和 `pnpm --dir docs deploy`。部署命令需要明确授权。此次迁移保留现有文档框架及适配器。
+文档生产和所有 Preview 都使用 `pnpm --dir docs build:worker`，构建目标统一为顶层 `redefine-docs`。顶层 `ASSETS` 绑定提供该次构建的静态文件及只读缓存；当前配置无需自引用服务绑定或重验证队列。生产部署使用 `pnpm --dir docs deploy`，预览使用上述命名 Preview 命令。部署命令需要明确授权。此次迁移保留现有文档框架及适配器。
 
 请在仓库根目录执行以下命令：
 

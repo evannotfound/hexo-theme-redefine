@@ -37,6 +37,8 @@ task with focused, accurate edits and a concise handoff.
 - Mirror page additions, renames, moves, and deletions. For navigation changes,
   update corresponding root and section `meta.json` files in both locales.
   Keep slugs, ordering, and divider groupings aligned; localize divider labels.
+- Deployment guidance must retain the Worker-scoped repository secret mapping
+  in `AGENTS.md` and keep Worker/domain bootstrap separate from CI credentials.
 
 ## Authoring conventions
 

@@ -4,8 +4,7 @@
   "private": true,
   "scripts": {
     "deploy:check": "wrangler deploy --env=\"\" --dry-run",
-    "deploy": "wrangler deploy --env=\"\"",
-    "deploy:preview": "wrangler deploy --env preview"
+    "deploy": "wrangler deploy --env=\"\""
   },
   "hexo": {
     "version": "7.3.0"

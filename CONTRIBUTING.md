@@ -72,14 +72,16 @@ notes. After npm, Aliyun, and GitHub Release publication complete, the release
 can deploy both the stable demo and production docs from that tag and close
 issues labeled `ready for release`.
 
-`main` is the only long-lived branch. Relevant pushes update demo staging at
-`redefine-preview.ohevan.com` and docs staging on the `redefine-docs-staging`
-Worker's generated `workers.dev` URL. Docs staging uses the `staging`
-environment in `docs/wrangler.jsonc` and has no custom domain.
+`main` is the only long-lived branch. Relevant pushes update the named `staging`
+Preview under each of the two Workers, `redefine-demo` and `redefine-docs`.
+GitHub deployment environments and job summaries expose Cloudflare's generated
+Preview URLs. PRs use separate named `pr-N` Previews under the same Workers.
+Both use `wrangler preview --ignore-base-config --json` without a Wrangler
+environment; `--name staging` or `--name pr-N` selects the Preview.
 Merges do not publish npm or update production. The stable demo at
 `redefine.ohevan.com` and production docs at `redefine-docs.ohevan.com`
 follow the latest successfully published stable tag. Their Workers remain
-`redefine-demo` and `redefine-docs`; demo staging remains `redefine-demo-preview`.
+`redefine-demo` and `redefine-docs`.
 Both demos serve built assets from their own checkout with CDN disabled.
 The `dev/` directory remains development tooling and demo content.
 
@@ -100,12 +102,29 @@ environments control restrictions and approvals without duplicating secrets:
 | --- | --- | --- | --- |
 | `demo-production` | Tag | `v*` | Stable demo after completed release publication |
 | `docs-production` | Tag | `v*` | Production docs after completed release publication |
-| `demo-staging` | Branch | `main` | Persistent demo staging |
-| `docs-staging` | Branch | `main` | Persistent docs staging |
+| `demo-staging` | Branch | `main` | Named demo `staging` Preview |
+| `docs-staging` | Branch | `main` | Named docs `staging` Preview |
 | `demo-pr-preview` | Branch | `main` | Static PR artifact via trusted `workflow_run` |
 | `docs-pr-preview` | Branch | `refs/pull/*/merge` | Same-repository PR runtime preview |
 
-PR previews remain separate from persistent staging.
+Staging and PR Previews use generated URLs, with no custom Preview domain.
+Existing standalone staging Workers remain untouched until replacements pass
+live acceptance.
+
+Store the shared `CLOUDFLARE_ACCOUNT_ID` and these two tokens once under
+repository Settings → Secrets and variables → Actions:
+
+| Worker | Token name | Repository secret | Used by |
+| --- | --- | --- | --- |
+| `redefine-demo` | `github-redefine-demo` | `CF_DEMO_TOKEN` | Demo release, staging and PR Previews |
+| `redefine-docs` | `github-redefine-docs` | `CF_DOCS_TOKEN` | Docs release, staging and PR Previews |
+
+Give each token **Workers Editor** scoped to its one existing Worker.
+Workflows pass the selected secret as `CLOUDFLARE_API_TOKEN`, without falling
+back to a broad token. Each service shares one token across deployment modes.
+Create Workers and configure production domains separately with
+appropriately privileged access before enabling CI deployment. Routine CI
+credentials deploy to the prepared Workers; domain setup remains an operator task.
 
 ## Guidelines
 

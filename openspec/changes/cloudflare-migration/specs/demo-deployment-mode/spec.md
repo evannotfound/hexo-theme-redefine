@@ -2,13 +2,13 @@
 
 ### Requirement: Preview and production deployment boundaries remain usable
 
-Deployment workflows MUST preserve the production demo domain `redefine.ohevan.com`, branch-preview domain `redefine-preview.ohevan.com`, and unprivileged PR artifact build/privileged deploy boundary while replacing Vercel credentials/tooling and `vercel.app` aliases with Cloudflare Workers Static Assets deployments and Cloudflare Preview URLs. Both demos MUST serve locally built assets from the same checkout, with developer mode and CDN disabled and no configuration rewrites.
+Deployment workflows MUST preserve the production demo domain `redefine.ohevan.com` and unprivileged PR artifact build/privileged deploy boundary while replacing Vercel credentials/tooling and `vercel.app` aliases with Cloudflare Workers Static Assets deployments and Cloudflare Preview URLs. Staging and PR Previews MUST use native generated URLs under Worker `redefine-demo`. Both demos MUST serve locally built assets from the same checkout, with developer mode and CDN disabled and no configuration rewrites.
 
 #### Scenario: Preview is deployed
 
 - **WHEN** a `main` push or a PR targeting `main` generates the demo successfully
 - **THEN** trusted Cloudflare deployment tooling publishes the generated static output
-- **AND** the branch preview remains available at `redefine-preview.ohevan.com` while PR comments use the actual Cloudflare Preview/deployment URL
+- **AND** `main` updates the named `staging` Preview and each PR updates its named `pr-N` Preview, exposing the actual Cloudflare Preview URL
 - **AND** fork artifacts do not supply executable deployment code or credentials
 
 #### Scenario: Production is deployed

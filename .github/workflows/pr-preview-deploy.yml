@@ -85,7 +85,7 @@ jobs:
         working-directory: dev/site
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_DEMO_TOKEN }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: |
           pnpm exec wrangler preview --name "pr-$PR_NUMBER" --ignore-base-config --json > "$RUNNER_TEMP/preview.json"

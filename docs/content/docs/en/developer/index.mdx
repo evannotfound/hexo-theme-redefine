@@ -61,18 +61,20 @@ Deployments do not rewrite configuration. Their templates, CSS, and JavaScript
 come from the same checkout; theme users retain their CDN options.
 
 `main` is the only long-lived branch, and PRs target `main`. Relevant pushes
-update persistent demo and docs staging environments; merges do not publish npm
+update named `staging` Previews for the demo and docs; merges do not publish npm
 or update production. The stable demo at `redefine.ohevan.com` and production
 docs at `redefine-docs.ohevan.com` both build and deploy from the latest stable
 `vX.Y.Z` tag after npm, Aliyun, and GitHub Release publication complete.
 The `dev/` tooling directory remains.
 
-Demo Workers `redefine-demo` and `redefine-demo-preview` retain
-`redefine.ohevan.com` and `redefine-preview.ohevan.com`, respectively.
-Production docs retain Worker `redefine-docs`. Docs staging uses the `staging`
-environment in `docs/wrangler.jsonc` and separate Worker `redefine-docs-staging`,
-with its generated `workers.dev` URL and no new custom domain.
-PR previews remain separate from these two persistent staging environments.
+Use only two Workers, `redefine-demo` and `redefine-docs`, with production domains
+`redefine.ohevan.com` and `redefine-docs.ohevan.com`, respectively. Each Worker
+has a named `staging` Preview for main and named `pr-N` Previews for PRs, without
+a separate staging Worker or Wrangler environment. Staging and PRs use
+Cloudflare's generated Preview URLs, exposed in GitHub deployment environments
+and job summaries, with no custom Preview routing. Existing standalone staging
+Workers remain until replacements pass live acceptance; this code change does
+not remove them.
 
 GitHub deployment environments use these exact names and rule types:
 
@@ -80,14 +82,30 @@ GitHub deployment environments use these exact names and rule types:
 | ------------------ | --------- | ------------------- | --------------------------------------------- |
 | `demo-production`  | Tag       | `v*`                | Stable demo after completed publication       |
 | `docs-production`  | Tag       | `v*`                | Production docs after completed publication   |
-| `demo-staging`     | Branch    | `main`              | Persistent demo staging                       |
-| `docs-staging`     | Branch    | `main`              | Persistent docs staging                       |
+| `demo-staging`     | Branch    | `main`              | Named demo `staging` Preview                  |
+| `docs-staging`     | Branch    | `main`              | Named docs `staging` Preview                  |
 | `demo-pr-preview`  | Branch    | `main`              | PR static artifact via trusted `workflow_run` |
 | `docs-pr-preview`  | Branch    | `refs/pull/*/merge` | Same-repository PR runtime preview            |
 
-Store `CLOUDFLARE_ACCOUNT_ID` and
-`CLOUDFLARE_API_TOKEN` once in repository Actions secrets. Deployment environments
-control branch/tag restrictions and approvals without duplicating credentials.
+Keep the shared `CLOUDFLARE_ACCOUNT_ID` unchanged. Give each of the following
+two tokens **Workers Editor** scoped to its one existing Worker, and store
+each value once under repository Settings → Secrets and variables → Actions:
+
+| Worker          | Token name             | Repository secret | Purpose                                  |
+| --------------- | ---------------------- | ----------------- | ---------------------------------------- |
+| `redefine-demo` | `github-redefine-demo` | `CF_DEMO_TOKEN`   | Demo production, staging and PR Previews |
+| `redefine-docs` | `github-redefine-docs` | `CF_DOCS_TOKEN`   | Docs production, staging and PR Previews |
+
+Workflows pass the selected secret as `CLOUDFLARE_API_TOKEN` without falling
+back to a broad token. Each service shares one token across production, staging
+and PR Previews.
+GitHub deployment environments control branch/tag restrictions and approvals
+without duplicating credentials.
+
+Before enabling CI deployment, create Workers and configure their production
+domains separately with appropriately privileged administrative credentials.
+Routine CI tokens deploy to the prepared Workers; domain setup remains a
+separate maintainer task.
 
 The demo deploys through Cloudflare Workers Static Assets (not Pages), using
 `dev/site/wrangler.jsonc`. Demo and docs both pin Wrangler `4.170.0`.
@@ -101,12 +119,14 @@ same-repository PRs and never deploy fork code.
 
 `node dev/prepare-demo.mjs` packages generated output into ignored
 `dev/site/.cloudflare/static/`. `pnpm --dir dev/site deploy:check` checks
-packaging without uploading. `pnpm --dir dev/site deploy:preview` selects
-Worker `redefine-demo-preview` and its preview domain in the `preview`
-environment; `pnpm --dir dev/site deploy` selects `redefine-demo` in the
-default environment.
-Live deployment needs separate approval, with confirmed Worker names and domain
-permissions. Do not edit generated `.cloudflare/` or `.wrangler/` state.
+packaging without uploading; `pnpm --dir dev/site deploy` deploys production
+to `redefine-demo`. From `dev/site` or `docs`, run
+`pnpm exec wrangler preview --name staging --ignore-base-config --json`
+to update that Worker's staging Preview; PRs use `--name pr-N`.
+Previews use the local `previews` block, excluding production routes and
+Dashboard Base configuration; assets remain at the top level.
+Live deployment needs separate approval.
+Do not edit generated `.cloudflare/` or `.wrangler/` state.
 
 ## Build and Reset
 
@@ -119,10 +139,13 @@ The current build uses the static-assets incremental cache, without R2 or queues
 Locale proxy, search, and Markdown routes remain unchanged. Proxy support is
 experimental; a passing build is not live acceptance.
 
-Build docs staging with `pnpm --dir docs build:worker:staging` and deploy it
-with `pnpm --dir docs deploy:staging`. Production deployment uses the default
-environment and `pnpm --dir docs deploy`. Deployment commands require explicit
-authorization. This migration retains the existing docs framework and adapter.
+Production docs and all Previews use `pnpm --dir docs build:worker`, targeting
+the top-level `redefine-docs` Worker. The top-level `ASSETS` binding serves that
+build's static files and read-only cache; the current setup needs no
+self-reference service binding or revalidation queue. Deploy production with `pnpm --dir docs deploy`
+and use the named Preview commands above for staging and PRs. Deployment commands
+require explicit authorization. This migration retains the existing docs
+framework and adapter.
 
 Run these commands from the repository root:
 

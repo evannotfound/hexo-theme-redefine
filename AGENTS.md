@@ -28,7 +28,7 @@ package-specific command says otherwise.
 - Docs Worker packaging uses `pnpm --dir docs build:worker` followed by
   `deploy:check`; `.open-next/` includes its read-only static cache and must not
   be committed. Production docs follow the latest successfully published stable
-  tag; relevant `main` pushes update separate docs staging. Docs PR runtime
+  tag; relevant `main` pushes update the named `staging` Preview. Docs PR runtime
   previews are same-repository only.
 - Keep changes in the owning package. For cross-package behavior, run each
   affected package's checks.
@@ -37,6 +37,13 @@ package-specific command says otherwise.
   root `pnpm-lock.yaml`.
 - Credentials are stored once in repository Actions secrets. Deployment
   environments control branch/tag restrictions and approvals.
+  Export the selected Worker-scoped secret as `CLOUDFLARE_API_TOKEN`:
+  `CF_DEMO_TOKEN` for all `redefine-demo` deployments and
+  `CF_DOCS_TOKEN` for all `redefine-docs` deployments, including Previews.
+  Keep the shared `CLOUDFLARE_ACCOUNT_ID`; never fall back to a broad token.
+  Token names are `github-redefine-demo` and `github-redefine-docs`, each with
+  Workers Editor scoped to its one existing Worker. Worker creation and
+  domain setup are separate operator tasks with appropriate privileges.
 
 ## Worktree workflow
 
@@ -122,8 +129,8 @@ commit `source/css/build/` or `source/js/build/`; CI rejects them.
 
 - `main` is the only long-lived branch; pull requests target `main`. The `dev/`
   directory remains local tooling and demo content.
-- Relevant pushes to `main` deploy demo and docs staging. They do not publish
-  npm or update the stable demo or production docs.
+- Relevant pushes to `main` deploy named demo and docs `staging` Previews.
+  They do not publish npm or update the stable demo or production docs.
 - `release.yml` validates exact stable `vX.Y.Z` tags, builds/checks the package,
   publishes npm and Aliyun, then creates the GitHub Release. Stable demo and
   production docs deployment and ready-for-release issue closure follow that
@@ -148,11 +155,14 @@ commit `source/css/build/` or `source/js/build/`; CI rejects them.
   Demo PR deployment runs through trusted `workflow_run` on `main`; docs PR
   runtime deployment accepts same-repository PRs only. These environments
   control restrictions and approvals, not duplicate copies of repository secrets.
-- Production docs keep Worker `redefine-docs` and `redefine-docs.ohevan.com`.
-  Docs staging uses the `staging` environment in `docs/wrangler.jsonc`, Worker
-  `redefine-docs-staging`, and its generated `workers.dev` URL; do not invent a
-  custom domain. Demo Workers `redefine-demo` and `redefine-demo-preview` retain
-  `redefine.ohevan.com` and `redefine-preview.ohevan.com`.
+- Use only Workers `redefine-demo` and `redefine-docs`. Production retains
+  `redefine.ohevan.com` and `redefine-docs.ohevan.com`. Staging uses
+  `wrangler preview --name staging --ignore-base-config --json`; PRs use
+  `--name pr-N` under the same top-level Worker, without a Wrangler environment.
+  Capture generated Preview URLs for GitHub environments and summaries.
+  Keep assets at the top level and Preview-specific bindings in `previews`;
+  production routes must not enter Preview configuration. Do not invent
+  Preview custom routing or remove old staging resources before acceptance.
 - Use Conventional Commits. Before writing a commit message, silently review
   the complete staged diff and identify its dominant purpose, affected logical
   component, behavior before and after, and significant supporting work.
