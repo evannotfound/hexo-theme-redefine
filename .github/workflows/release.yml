@@ -8,9 +8,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: stable-release
+  cancel-in-progress: false
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
@@ -24,15 +30,15 @@ jobs:
           cache: true
 
       - name: Verify release version
+        id: version
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          node - <<'NODE'
-          const { version } = require("./package.json")
-          const tag = process.env.RELEASE_TAG
-          if (tag !== `v${version}`) {
-            throw new Error(`package version ${version} does not match ${tag}`)
-          }
+          node --input-type=module >> "$GITHUB_OUTPUT" <<'NODE'
+          import fs from "node:fs";
+          import { releaseVersion } from "./dev/release.mjs";
+          const { version } = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          console.log(`version=${releaseVersion(process.env.RELEASE_TAG, version)}`);
           NODE
 
       - name: Install dependencies
@@ -40,6 +46,9 @@ jobs:
 
       - name: Build theme assets
         run: pnpm build
+
+      - name: Check release decisions
+        run: node --test tests/release.test.mjs
 
       - name: Verify npm package contents
         run: |
@@ -66,6 +75,66 @@ jobs:
           }
           NODE
           rm npm-pack.json
+
+      - name: Generate tagged demo
+        run: |
+          node dev/link-theme.mjs
+          pnpm --dir dev/site exec hexo generate
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-static
+          path: dev/site/public/
+          if-no-files-found: error
+          retention-days: 7
+
+  npm:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/setup@v2
+        with:
+          runtime: node@24
+          cache: true
+      - name: Refuse stale npm publication
+        env:
+          RELEASE_VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          pnpm view hexo-theme-redefine dist-tags.latest --json > "$RUNNER_TEMP/npm-latest.json"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import { assertPublishVersion } from "./dev/release.mjs";
+          const latest = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/npm-latest.json`, "utf8"));
+          assertPublishVersion(process.env.RELEASE_VERSION, latest);
+          NODE
+      - name: Publish npm package
+        run: pnpm publish --provenance --tag latest
+
+  aliyun:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/setup@v2
+        with:
+          runtime: node@24
+          cache: true
+      - run: pnpm build
+      - name: Setup Aliyun OSS
+        uses: manyuanrong/setup-ossutil@master
+        with:
+          endpoint: ${{ secrets.ALI_ENDPOINT }}
+          access-key-id: ${{ secrets.ALI_ACCESSKEYID }}
+          access-key-secret: ${{ secrets.ALI_ACCESSKEYSECRET }}
+      - name: Upload tagged assets
+        env:
+          RELEASE_VERSION: ${{ needs.check.outputs.version }}
+          ALI_BUCKET: ${{ secrets.ALI_BUCKET }}
+        run: ossutil cp -r source/ "oss://$ALI_BUCKET/projects/hexo-theme-redefine@$RELEASE_VERSION/source/"
 
   notes:
     needs: check
@@ -141,8 +210,8 @@ jobs:
           fi
 
   publish:
-    needs: [check, notes]
-    if: ${{ !cancelled() && needs.check.result == 'success' }}
+    needs: [check, notes, npm, aliyun]
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.npm.result == 'success' && needs.aliyun.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -187,3 +256,90 @@ jobs:
           echo "::notice::OpenCode release notes unavailable; using GitHub automatic notes"
           gh release create "${GITHUB_REF_NAME}" \
             --verify-tag --generate-notes --title "${GITHUB_REF_NAME}"
+
+  deploy:
+    needs: [check, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: Production
+      url: https://redefine.ohevan.com
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/setup@v2
+        with:
+          runtime: node@24
+          install: false
+      - run: pnpm install --filter . --filter redefine-demo-site --frozen-lockfile --ignore-scripts
+      - name: Read current npm latest
+        run: pnpm view hexo-theme-redefine dist-tags.latest --json > "$RUNNER_TEMP/npm-latest.json"
+      - name: Require latest published stable release
+        id: latest
+        uses: actions/github-script@v9
+        env:
+          RELEASE_VERSION: ${{ needs.check.outputs.version }}
+        with:
+          script: |
+            const fs = require("node:fs");
+            const { isLatestRelease } = await import(`${process.env.GITHUB_WORKSPACE}/dev/release.mjs`);
+            const latest = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/npm-latest.json`, "utf8"));
+            const releases = await github.paginate(github.rest.repos.listReleases, {
+              ...context.repo, per_page: 100,
+            });
+            const current = isLatestRelease(process.env.RELEASE_VERSION, latest, releases);
+            core.setOutput("current", String(current));
+            if (!current) core.notice("A newer stable release exists; skip stable deployment.");
+      - uses: actions/download-artifact@v4
+        if: steps.latest.outputs.current == 'true'
+        with:
+          name: demo-static
+          path: ${{ runner.temp }}/demo-static
+      - if: steps.latest.outputs.current == 'true'
+        run: node dev/prepare-demo.mjs "$RUNNER_TEMP/demo-static"
+      - if: steps.latest.outputs.current == 'true'
+        run: pnpm --dir dev/site deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  close-ready-for-release:
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Comment and close labeled issues
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { data: release } = await github.rest.repos.getReleaseByTag({
+              owner, repo, tag: context.ref.replace("refs/tags/", ""),
+            });
+            const marker = "<!-- fixed-in-release -->";
+            const body = `${marker}\nThis has been fixed in ${release.tag_name}, please see [the release](${release.html_url}).`;
+            const labeledIssues = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: "open", labels: "ready for release", per_page: 100,
+            });
+            const failures = [];
+            for (const issue of labeledIssues.filter(issue => !issue.pull_request)) {
+              try {
+                const comments = await github.paginate(github.rest.issues.listComments, {
+                  owner, repo, issue_number: issue.number, per_page: 100,
+                });
+                const existing = comments.find(comment => comment.body?.includes(marker));
+                if (existing) {
+                  await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+                } else {
+                  await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body });
+                }
+                await github.rest.issues.update({
+                  owner, repo, issue_number: issue.number, state: "closed", state_reason: "completed",
+                });
+              } catch (error) {
+                failures.push(`#${issue.number}: ${error.message}`);
+              }
+            }
+            if (failures.length) core.setFailed(`Failed to update issues: ${failures.join("; ")}`);
