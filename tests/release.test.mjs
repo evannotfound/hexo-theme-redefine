@@ -22,14 +22,23 @@ test("older publication cannot move npm latest backwards", () => {
   assert.throws(() => assertPublishVersion("2.10.0", "invalid"), /Invalid npm latest/);
 });
 
-test("stable deploy requires npm latest and no newer published stable release", () => {
+test("demo retry remains eligible after a newer version only reaches npm", () => {
+  const releases = [{ tag_name: "v2.10.0", draft: false, prerelease: false }];
+  assert.throws(() => assertPublishVersion("2.10.0", "2.11.0"), /older than npm latest/);
+  assert.equal(isLatestRelease("2.10.0", releases), true);
+  assert.equal(isLatestRelease("2.10.0", [...releases, { tag_name: "v2.11.0" }]), false);
+});
+
+test("stable deploy requires a published stable candidate and no newer completed release", () => {
   const releases = [
     { tag_name: "v2.9.0" },
+    { tag_name: "v2.10.0" },
     { tag_name: "v3.0.0-rc.1", prerelease: true },
     { tag_name: "v3.0.0", draft: true },
   ];
-  assert.equal(isLatestRelease("2.10.0", "2.10.0", releases), true);
-  assert.equal(isLatestRelease("2.10.0", "2.9.0", releases), false);
-  assert.equal(isLatestRelease("2.10.0", "2.10.0", [...releases, { tag_name: "v2.11.0" }]), false);
-  assert.equal(isLatestRelease("2.9.0", "2.10.0", releases), false);
+  assert.equal(isLatestRelease("2.10.0", releases), true);
+  for (const version of ["2.9.0", "2.11.0", "3.0.0-rc.1", "3.0.0", "invalid"]) {
+    assert.equal(isLatestRelease(version, releases), false);
+  }
+  assert.equal(isLatestRelease("2.10.0", []), false);
 });

@@ -20,13 +20,14 @@ export function assertPublishVersion(version, latest) {
   }
 }
 
-export function isLatestRelease(version, latest, releases) {
-  if (!semver.valid(latest)) throw new Error(`Invalid npm latest version: ${latest}`);
-  return version === latest && !releases.some((release) => {
-    const released = release.tag_name?.replace(/^v/, "");
-    return !release.draft && !release.prerelease &&
+export function isLatestRelease(version, releases) {
+  const published = releases
+    .filter((release) => !release.draft && !release.prerelease)
+    .map((release) => release.tag_name?.replace(/^v/, ""))
+    .filter((released) =>
       semver.valid(released) === released &&
-      semver.prerelease(released) === null &&
-      semver.gt(released, version);
-  });
+      semver.prerelease(released) === null,
+    );
+  return published.includes(version) &&
+    !published.some((released) => semver.gt(released, version));
 }

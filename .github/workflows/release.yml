@@ -271,8 +271,6 @@ jobs:
           runtime: node@24
           install: false
       - run: pnpm install --filter . --filter redefine-demo-site --frozen-lockfile --ignore-scripts
-      - name: Read current npm latest
-        run: pnpm view hexo-theme-redefine dist-tags.latest --json > "$RUNNER_TEMP/npm-latest.json"
       - name: Require latest published stable release
         id: latest
         uses: actions/github-script@v9
@@ -280,15 +278,13 @@ jobs:
           RELEASE_VERSION: ${{ needs.check.outputs.version }}
         with:
           script: |
-            const fs = require("node:fs");
             const { isLatestRelease } = await import(`${process.env.GITHUB_WORKSPACE}/dev/release.mjs`);
-            const latest = JSON.parse(fs.readFileSync(`${process.env.RUNNER_TEMP}/npm-latest.json`, "utf8"));
             const releases = await github.paginate(github.rest.repos.listReleases, {
               ...context.repo, per_page: 100,
             });
-            const current = isLatestRelease(process.env.RELEASE_VERSION, latest, releases);
+            const current = isLatestRelease(process.env.RELEASE_VERSION, releases);
             core.setOutput("current", String(current));
-            if (!current) core.notice("A newer stable release exists; skip stable deployment.");
+            if (!current) core.notice("This is not the latest completed stable release; skip stable deployment.");
       - uses: actions/download-artifact@v4
         if: steps.latest.outputs.current == 'true'
         with:
