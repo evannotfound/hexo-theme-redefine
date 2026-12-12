@@ -88,8 +88,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: |
-          pnpm exec wrangler preview --name "pr-$PR_NUMBER" --ignore-base-config --json > "$RUNNER_TEMP/preview.json"
-          echo "url=$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/preview.json")" >> "$GITHUB_OUTPUT"
+          pnpm exec cf previews deploy .cloudflare/static --preview-name "pr-$PR_NUMBER" > "$RUNNER_TEMP/preview.json"
+          echo "url=$(jq -er '.preview_urls[0]' "$RUNNER_TEMP/preview.json")" >> "$GITHUB_OUTPUT"
 
       - name: Comment Preview URL
         if: steps.deploy.outputs.url != ''
