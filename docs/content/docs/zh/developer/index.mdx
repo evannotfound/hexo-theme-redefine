@@ -74,7 +74,7 @@ GitHub 部署环境使用以下名称及规则类型：
 
 演示站部署使用 Cloudflare Workers Static Assets（不是 Pages）和 `dev/site/wrangler.jsonc`；演示站与文档统一固定使用 Wrangler `4.170.0`。PR 评论使用 Cloudflare 返回的预览 URL，不再提供 `vercel.app` 别名。构建和部署作业分离：PR 构建没有部署凭据，演示站部署作业只接收生成的静态文件，并通过 `main` 上受信任的 `workflow_run` 使用工具和配置，不执行 PR 提供的脚本。平台控制文件和符号链接不会进入静态部署包。文档运行时 PR 预览仅允许同仓库 PR，不部署 fork 代码。
 
-`node dev/prepare-demo.mjs` 将已生成的站点整理到被忽略的 `dev/site/.cloudflare/static/`。`pnpm --dir dev/site deploy:check` 只检查打包，不上传；`pnpm --dir dev/site deploy` 向 `redefine-demo` 生产部署。在 `dev/site` 或 `docs` 中执行 `pnpm exec wrangler preview --name staging --ignore-base-config --json` 可更新对应 Worker 的 staging Preview，PR 使用 `--name pr-N`。预览配置使用本地 `previews` 块，不继承生产路由或 Dashboard Base 配置；资源目录保留在顶层。实际部署需要单独批准。不要手动编辑 `.cloudflare/` 或 `.wrangler/` 生成状态。
+`node dev/prepare-demo.mjs` 将已生成的站点整理到被忽略的 `dev/site/.cloudflare/static/`。`pnpm --dir dev/site deploy:check` 只检查打包，不上传；`pnpm --dir dev/site deploy` 向 `redefine-demo` 生产部署。在 `dev/site` 或 `docs` 中执行 `pnpm exec wrangler preview --name staging --ignore-base-config` 可更新对应 Worker 的 staging Preview，PR 使用 `--name pr-N`。工作流设置 `WRANGLER_OUTPUT_FILE_PATH`，使用 `jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH"` 从 NDJSON 文件提取 URL，避免控制台资源上传日志干扰解析。预览配置使用本地 `previews` 块，不继承生产路由或 Dashboard Base 配置；资源目录保留在顶层。实际部署需要单独批准。不要手动编辑 `.cloudflare/` 或 `.wrangler/` 生成状态。
 
 ## 构建与清理
 

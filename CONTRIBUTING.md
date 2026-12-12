@@ -76,8 +76,10 @@ issues labeled `ready for release`.
 Preview under each of the two Workers, `redefine-demo` and `redefine-docs`.
 GitHub deployment environments and job summaries expose Cloudflare's generated
 Preview URLs. PRs use separate named `pr-N` Previews under the same Workers.
-Both use `wrangler preview --ignore-base-config --json` without a Wrangler
+Both use `wrangler preview --ignore-base-config` without a Wrangler
 environment; `--name staging` or `--name pr-N` selects the Preview.
+Workflows set `WRANGLER_OUTPUT_FILE_PATH` and read `.preview_urls[0]` from its
+`type: "preview"` NDJSON record, keeping asset progress logs out of URL parsing.
 Merges do not publish npm or update production. The stable demo at
 `redefine.ohevan.com` and production docs at `redefine-docs.ohevan.com`
 follow the latest successfully published stable tag. Their Workers remain

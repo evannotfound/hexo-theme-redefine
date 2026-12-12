@@ -29,8 +29,10 @@ docs-package implementation details.
 - Live Workers deployment: `pnpm deploy` after a production bundle, only when
   explicitly authorized and account credentials/domain setup are ready.
 - Live staging Preview: run `pnpm exec wrangler preview` with
-  `--name staging --ignore-base-config --json` after the Worker bundle,
+  `--name staging --ignore-base-config` after the Worker bundle,
   with the same authorization requirement. PR Previews use `--name pr-N`.
+  Workflows read `.preview_urls[0]` from the `type: "preview"` NDJSON record
+  in `WRANGLER_OUTPUT_FILE_PATH`; console stdout includes asset progress logs.
 - Start prod server: `pnpm start`
 - Lint: `pnpm lint` (eslint-config-next core-web-vitals)
 - Typecheck: `pnpm typecheck` (fumadocs-mdx + next typegen + tsc)

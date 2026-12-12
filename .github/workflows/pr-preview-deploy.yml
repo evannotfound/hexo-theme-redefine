@@ -87,9 +87,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_DEMO_TOKEN }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/demo-pr-preview.ndjson
         run: |
-          pnpm exec wrangler preview --name "pr-$PR_NUMBER" --ignore-base-config --json > "$RUNNER_TEMP/preview.json"
-          echo "url=$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/preview.json")" >> "$GITHUB_OUTPUT"
+          pnpm exec wrangler preview --name "pr-$PR_NUMBER" --ignore-base-config
+          url=$(jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Comment Preview URL
         if: steps.deploy.outputs.url != ''

@@ -60,9 +60,10 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_DOCS_TOKEN }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/docs-staging-preview.ndjson
         run: |
-          pnpm exec wrangler preview --name staging --ignore-base-config --json > "$RUNNER_TEMP/docs-staging-preview.json"
-          url=$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/docs-staging-preview.json")
+          pnpm exec wrangler preview --name staging --ignore-base-config
+          url=$(jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Docs staging: $url" >> "$GITHUB_STEP_SUMMARY"
 
@@ -92,7 +93,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_DOCS_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/docs-pr-preview.ndjson
         run: |
-          pnpm exec wrangler preview --name "pr-$PR_NUMBER" --ignore-base-config --json > "$RUNNER_TEMP/docs-preview.json"
-          echo "url=$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/docs-preview.json")" >> "$GITHUB_OUTPUT"
-          echo "Docs preview: $(jq -er '.preview.urls[0]' "$RUNNER_TEMP/docs-preview.json")" >> "$GITHUB_STEP_SUMMARY"
+          pnpm exec wrangler preview --name "pr-$PR_NUMBER" --ignore-base-config
+          url=$(jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Docs preview: $url" >> "$GITHUB_STEP_SUMMARY"

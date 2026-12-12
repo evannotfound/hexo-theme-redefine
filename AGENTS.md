@@ -157,9 +157,11 @@ commit `source/css/build/` or `source/js/build/`; CI rejects them.
   control restrictions and approvals, not duplicate copies of repository secrets.
 - Use only Workers `redefine-demo` and `redefine-docs`. Production retains
   `redefine.ohevan.com` and `redefine-docs.ohevan.com`. Staging uses
-  `wrangler preview --name staging --ignore-base-config --json`; PRs use
+  `wrangler preview --name staging --ignore-base-config`; PRs use
   `--name pr-N` under the same top-level Worker, without a Wrangler environment.
-  Capture generated Preview URLs for GitHub environments and summaries.
+  Capture generated Preview URLs for GitHub environments and summaries from
+  `.preview_urls[0]` in the `type: "preview"` NDJSON record written to
+  `WRANGLER_OUTPUT_FILE_PATH`, rather than console stdout.
   Keep assets at the top level and Preview-specific bindings in `previews`;
   production routes must not enter Preview configuration. Do not invent
   Preview custom routing or remove old staging resources before acceptance.

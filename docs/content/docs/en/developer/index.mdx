@@ -121,8 +121,11 @@ same-repository PRs and never deploy fork code.
 `dev/site/.cloudflare/static/`. `pnpm --dir dev/site deploy:check` checks
 packaging without uploading; `pnpm --dir dev/site deploy` deploys production
 to `redefine-demo`. From `dev/site` or `docs`, run
-`pnpm exec wrangler preview --name staging --ignore-base-config --json`
+`pnpm exec wrangler preview --name staging --ignore-base-config`
 to update that Worker's staging Preview; PRs use `--name pr-N`.
+Workflows set `WRANGLER_OUTPUT_FILE_PATH` and extract the URL with
+`jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH"`
+from that NDJSON file, keeping console asset-upload logs out of parsing.
 Previews use the local `previews` block, excluding production routes and
 Dashboard Base configuration; assets remain at the top level.
 Live deployment needs separate approval.
