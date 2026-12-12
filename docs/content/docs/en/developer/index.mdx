@@ -9,7 +9,7 @@ description: Set up the Redefine workspace, run the local demo site, and customi
 
 ### Work from the repository root
 
-Open the theme repository in your editor and run the commands below from its root directory. The repository uses pnpm `11.20.0` and Node.js 24.x.
+Open the theme repository in your editor and run the commands below from its root directory. The repository uses pnpm `11.20.0` and Node.js 24.x, at least `24.22.0` for the pinned `cf` CLI.
 
 ### Install dependencies
 
@@ -80,10 +80,10 @@ scripts. Platform control files and symlinks are excluded from the static packag
 selects the existing `redefine-demo-preview` Worker and preview domain; default
 mode selects `redefine-demo`. PR deployment uses
 `cf previews deploy .cloudflare/static --preview-name pr-N` from trusted source.
-Live deployment needs separate approval and
-`CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN` in the corresponding GitHub deployment
-environment, with confirmed Worker names, domain permissions, and environment
-protection rules. Do not edit generated `.cloudflare/` or `.wrangler/` state.
+Live deployment needs separate approval, with confirmed Worker names and domain
+permissions. Store `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` once in
+repository Actions secrets. Deployment environments control branch/tag
+restrictions and approvals. Do not edit generated `.cloudflare/` or `.wrangler/` state.
 
 ## Build and Reset
 
@@ -153,16 +153,18 @@ creation, stable demo deployment, and closure of issues labeled `ready for relea
 If OpenCode is unavailable or its output fails validation, CI uses GitHub
 automatic release notes.
 
-Release runs are serialized. Current npm latest and published stable releases
-prevent an older rerun from moving npm latest or the stable demo backwards.
+Release runs are serialized. npm latest prevents older npm publication.
+Completed stable GitHub Releases decide demo eligibility and prevent demo
+rollbacks. A newer npm-only publication does not block retrying the latest
+completed release's demo.
 If demo deployment fails after publication, use GitHub's **Re-run failed jobs**
 so successful publication jobs are not repeated.
 The first tag containing the new workflows activates this flow; older tags
 do not acquire it retroactively.
 
 Before enabling the flow, set npm's trusted-publisher workflow filename to
-`release.yml` and verify the existing Aliyun and Cloudflare secrets. Allow
-`main` in `Dev Preview`, stable `v*` tags in `Production`, and only `main` in
+`release.yml` and verify the existing Aliyun and Cloudflare repository Actions
+secrets. Allow `main` in `Dev Preview`, stable `v*` tags in `Production`, and only `main` in
 `Docs Production`. Keep the existing `PR Preview` and `Docs Preview` restrictions.
 After the reviewed result is pushed to `main`, set GitHub's default branch to
 `main`, retarget open PRs, and apply branch protections there; delete `dev` only

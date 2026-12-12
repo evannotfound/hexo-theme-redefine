@@ -31,8 +31,11 @@ package-specific command says otherwise.
   same-repository only and API fork PRs never deploy.
 - Keep changes in the owning package. For cross-package behavior, run each
   affected package's checks.
-- Use pnpm `11.20.0` and Node.js 24.x. Change dependencies in the owning
-  `package.json`; let pnpm update the root `pnpm-lock.yaml`.
+- Use pnpm `11.20.0` and Node.js 24.x, at least `24.22.0` for the pinned `cf`
+  CLI. Change dependencies in the owning `package.json`; let pnpm update the
+  root `pnpm-lock.yaml`.
+- Credentials are stored once in repository Actions secrets. Deployment
+  environments control branch/tag restrictions and approvals.
 
 ## Worktree workflow
 
@@ -124,9 +127,10 @@ commit `source/css/build/` or `source/js/build/`; CI rejects them.
   publishes npm and Aliyun, then creates the GitHub Release. Stable demo
   deployment and ready-for-release issue closure depend on successful
   publication. Both demos serve local assets from the same checkout.
-- Release runs are serialized; npm latest and published stable releases prevent
-  older reruns from replacing a newer stable version. Use GitHub's "Re-run failed
-  jobs" option to retry deployment without rerunning successful publication jobs.
+- Release runs are serialized. npm latest prevents older npm publication; the
+  latest completed stable GitHub Release controls demo deployment. Use GitHub's
+  "Re-run failed jobs" option to retry deployment without rerunning successful
+  publication jobs.
 - Use Conventional Commits. Before writing a commit message, silently review
   the complete staged diff and identify its dominant purpose, affected logical
   component, behavior before and after, and significant supporting work.

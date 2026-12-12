@@ -9,7 +9,7 @@ description: 介绍如何准备 Redefine 开发环境、运行本地演示站，
 
 ### 在仓库根目录开发
 
-请在编辑器中打开主题仓库，并从仓库根目录执行下面的命令。仓库使用 pnpm `11.20.0` 和 Node.js 24.x。
+请在编辑器中打开主题仓库，并从仓库根目录执行下面的命令。仓库使用 pnpm `11.20.0` 和 Node.js 24.x；固定版本的 `cf` CLI 至少需要 `24.22.0`。
 
 ### 安装依赖
 
@@ -50,7 +50,7 @@ pnpm dev
 
 演示站部署使用 Cloudflare Workers Static Assets（不是 Pages）、固定版本的 `cf` CLI 和 `dev/site/cloudflare.config.ts`。PR 评论使用 Cloudflare 返回的预览 URL，不再提供 `vercel.app` 别名。构建和部署作业分离：PR 构建没有部署凭据，部署作业只接收生成的静态文件，并使用受信任分支的工具和配置，不执行 PR 提供的脚本。平台控制文件和符号链接不会进入静态部署包。
 
-`node dev/prepare-demo.mjs` 将已生成的站点整理到被忽略的 `dev/site/.cloudflare/static/`。`pnpm --dir dev/site deploy:check` 执行 `cf deploy .cloudflare/static --dry-run`，只检查打包，不上传。`preview` 模式选择现有的 `redefine-demo-preview` Worker 及预览域名，默认模式选择 `redefine-demo`。PR 部署从受信任来源执行 `cf previews deploy .cloudflare/static --preview-name pr-N`。实际部署需要单独批准，并在 GitHub 对应部署环境中配置 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`，确认 Worker 名称、域名权限及环境保护规则。不要手动编辑 `.cloudflare/` 或 `.wrangler/` 生成状态。
+`node dev/prepare-demo.mjs` 将已生成的站点整理到被忽略的 `dev/site/.cloudflare/static/`。`pnpm --dir dev/site deploy:check` 执行 `cf deploy .cloudflare/static --dry-run`，只检查打包，不上传。`preview` 模式选择现有的 `redefine-demo-preview` Worker 及预览域名，默认模式选择 `redefine-demo`。PR 部署从受信任来源执行 `cf previews deploy .cloudflare/static --preview-name pr-N`。实际部署需要单独批准，并确认 Worker 名称及域名权限。`CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN` 只需在仓库 Actions secrets 中配置一次；部署环境用于分支、标签限制及审批。不要手动编辑 `.cloudflare/` 或 `.wrangler/` 生成状态。
 
 ## 构建与清理
 
@@ -91,11 +91,11 @@ pnpm release:notes:check
 
 目标标签可以暂时不存在。命令只会在仓库根目录生成被 Git 忽略的 `release-notes.md`，不会发布 npm 或 CDN 资源，也不会创建 GitHub Release。确认内容后再推送匹配的稳定版本标签；`release.yml` 会验证标签与包版本完全一致，构建主题、检查 npm 包内容，并从该标签构建演示站。显式的 npm 和 Aliyun 发布作业成功后，才会创建 GitHub Release、部署稳定演示站，并关闭标记为 `ready for release` 的 issue。如果 OpenCode 不可用或生成内容未通过检查，CI 会改用 GitHub 自动生成的说明。
 
-发布流程串行执行，并根据当前 npm latest 和已发布稳定版本防止旧版本重跑将 npm latest 或稳定演示站回退。若发布成功后演示站部署失败，请使用 GitHub 的 **Re-run failed jobs**，避免重复已成功的发布作业。
+发布流程串行执行。npm latest 防止较旧版本重新发布；已完成的稳定 GitHub Release 决定演示站部署资格并防止回退。较新版本若仅完成 npm 发布，不会阻止最新已完成版本重试演示站部署。若发布成功后演示站部署失败，请使用 GitHub 的 **Re-run failed jobs**，避免重复已成功的发布作业。
 
 首次包含新工作流的标签会启用此流程；旧标签不会追溯获得新工作流。
 
-启用流程前，将 npm 可信发布者的工作流文件名设为 `release.yml`，并检查现有 Aliyun 和 Cloudflare secrets。`Dev Preview` 应允许 `main`，`Production` 应允许稳定 `v*` 标签，`Docs Production` 仅允许 `main`；保留现有 `PR Preview` 和 `Docs Preview` 限制。审核后的结果推送到 `main` 后，将 GitHub 默认分支设为 `main`，并将未完成 PR 的目标分支及分支保护迁移到 `main`；只有验证新流程后才能删除 `dev`。
+启用流程前，将 npm 可信发布者的工作流文件名设为 `release.yml`，并检查仓库 Actions secrets 中现有的 Aliyun 和 Cloudflare 凭据。`Dev Preview` 应允许 `main`，`Production` 应允许稳定 `v*` 标签，`Docs Production` 仅允许 `main`；保留现有 `PR Preview` 和 `Docs Preview` 限制。审核后的结果推送到 `main` 后，将 GitHub 默认分支设为 `main`，并将未完成 PR 的目标分支及分支保护迁移到 `main`；只有验证新流程后才能删除 `dev`。
 
 ## 项目结构
 

@@ -8,6 +8,8 @@ Before you start, please make sure you read the [README](README.md) and familiar
 
 To start contributing to hexo-theme-redefine, please follow these steps:
 
+Use pnpm `11.20.0` and Node.js 24.x, at least `24.22.0` for the pinned `cf` CLI.
+
 1. Fork the [repository](https://github.com/EvanNotFound/hexo-theme-redefine) on GitHub.
 2. Clone your forked repository to your local machine.
 3. Install the workspace dependencies from the repository root:
@@ -71,16 +73,18 @@ issues labeled `ready for release`.
 Both demos serve built assets from their own checkout with CDN disabled.
 The `dev/` directory remains development tooling and demo content.
 
-Release runs are serialized. Version checks prevent older reruns from moving
-npm latest or the stable demo backwards. If deployment fails after publication,
-rerun failed jobs so successful publishing jobs are not repeated.
+Release runs are serialized. npm latest prevents older npm publication; completed
+stable GitHub Releases decide demo eligibility and prevent demo rollbacks.
+If deployment fails after publication, rerun failed jobs so successful publishing
+jobs are not repeated.
 The first tag containing these workflows activates the new flow; older tags
 do not acquire it retroactively.
 
 Before activating this flow, configure npm's trusted publisher with workflow
-filename `release.yml`; verify existing Aliyun and Cloudflare secrets. Allow
-`main` in `Dev Preview`, stable `v*` tags in `Production`, and keep
-`Docs Production` restricted to `main`. After the reviewed result is pushed
+filename `release.yml`; verify existing Aliyun and Cloudflare repository Actions
+secrets. Credentials are stored once; deployment environments control restrictions
+and approvals. Allow `main` in `Dev Preview`, stable `v*` tags in `Production`,
+and keep `Docs Production` restricted to `main`. After the reviewed result is pushed
 and verified on `main`, set GitHub's default branch to `main`, retarget open
 PRs, and apply branch protections there.
 Delete `dev` only after that cutover is verified.
