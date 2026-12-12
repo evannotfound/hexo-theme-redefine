@@ -1,7 +1,6 @@
 ---
 description: Generate repository-grounded bilingual notes for a Redefine release
-model: openai/gpt-6.2-sol
-variant: high
+model: openai/gpt-6.1-sol#high
 ---
 
 Generate `release-notes.md` for the hexo-theme-redefine release tagged

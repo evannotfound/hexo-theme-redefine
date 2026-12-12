@@ -182,28 +182,19 @@ jobs:
           runtime: node@24
           cache: true
 
-      - name: Install OpenCode for release notes
-        id: opencode
-        if: steps.node.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 5
-        run: pnpm add --global opencode-ai@1.18.6
-
       - name: Generate release notes
         id: generate
-        if: steps.node.outcome == 'success' && steps.opencode.outcome == 'success'
+        if: steps.node.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 10
         env:
           RELEASE_LLM_URL: ${{ secrets.RELEASE_LLM_URL }}
           RELEASE_LLM_KEY: ${{ secrets.RELEASE_LLM_KEY }}
           GH_TOKEN: ${{ github.token }}
-          OPENCODE_CONFIG_CONTENT: >-
-            {"provider":{"openai":{"options":{"baseURL":"{env:RELEASE_LLM_URL}","apiKey":"{env:RELEASE_LLM_KEY}"}}}}
         run: |
           test -n "${RELEASE_LLM_URL}"
           test -n "${RELEASE_LLM_KEY}"
-          opencode run --pure --command changelog "${GITHUB_REF_NAME}"
+          pnpm release:notes -- "${GITHUB_REF_NAME}"
           pnpm release:notes:check
 
       - name: Upload OpenCode release notes

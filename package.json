@@ -18,7 +18,7 @@
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.mjs\"",
     "check": "pnpm test && pnpm build",
     "clean": "node dev/clean.mjs",
-    "release:notes": "pnpm dlx opencode-ai@1.18.6 run --pure --command changelog",
+    "release:notes": "OPENCODE_CONFIG_CONTENT='{\"providers\":{\"openai\":{\"settings\":{\"baseURL\":\"{env:RELEASE_LLM_URL}\",\"apiKey\":\"{env:RELEASE_LLM_KEY}\"}}}}' pnpm --package=@opencode/cli@2.5.1 --allow-build=@opencode/cli dlx opencode run --standalone --auto --model openai/gpt-6.1-sol#high --file .opencode/commands/changelog.md 'Follow the attached changelog instructions. Substitute the target tag below for $ARGUMENTS and generate release-notes.md. Target tag:'",
     "release:notes:check": "node scripts/release-notes.js",
     "prepublishOnly": "pnpm build"
   },
