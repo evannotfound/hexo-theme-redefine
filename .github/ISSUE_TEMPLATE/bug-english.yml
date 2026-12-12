@@ -1,6 +1,6 @@
 name: Bug Report
 description: Found a bug? Let us help you fix it!
-title: "[BUG] "
+title: "[Bug] "
 labels: ["bug"]
 assignees: ["EvanNotFound"]
 body:

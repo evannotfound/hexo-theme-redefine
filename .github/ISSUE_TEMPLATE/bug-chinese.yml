@@ -1,6 +1,6 @@
 name: Bug 提交 [中文版本]
 description: 提交 Redefine 主题的 Bug 报告
-title: "[BUG] "
+title: "[Bug] "
 labels: ["bug"]
 assignees: ["EvanNotFound"]
 body:
