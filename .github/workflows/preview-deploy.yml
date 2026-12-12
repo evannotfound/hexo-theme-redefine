@@ -56,7 +56,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_DEMO_TOKEN }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/demo-staging-preview.ndjson
         run: |
-          pnpm exec wrangler preview --name staging --ignore-base-config
+          pnpm exec wrangler preview --name Staging --ignore-base-config
           url=$(jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Demo staging: $url" >> "$GITHUB_STEP_SUMMARY"

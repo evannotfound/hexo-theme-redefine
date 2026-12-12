@@ -29,9 +29,9 @@ The user authorized proposal and implementation commits and subsequently replace
 | Service | Owned source | Workers payload | Retained host |
 | --- | --- | --- | --- |
 | Production demo | root theme + `dev/site/` | generated Hexo static assets | `redefine.ohevan.com` |
-| Demo staging | root theme + `dev/site/` on `main` | named `staging` Preview under `redefine-demo` | generated Preview URL |
+| Demo staging | root theme + `dev/site/` on `main` | named `Staging` Preview under `redefine-demo` | generated Preview URL |
 | Production documentation | `docs/` at the release tag | OpenNext Worker + static assets | `redefine-docs.ohevan.com` |
-| Documentation staging | `docs/` on `main` | named `staging` Preview under `redefine-docs` | generated Preview URL |
+| Documentation staging | `docs/` on `main` | named `Staging` Preview under `redefine-docs` | generated Preview URL |
 
 Use repository-managed configuration and package scripts, not a combined Next.js application or dashboard-only build definition. Both demo and docs pin Wrangler `4.170.0`, with `dev/site/wrangler.jsonc` and `docs/wrangler.jsonc`. Keep Next.js and eslint-config-next `16.4.6` and OpenNext `1.20.20`; no framework replacement is part of this migration. The repository baseline is Node.js 24.x and pnpm `11.20.0`.
 
@@ -39,7 +39,7 @@ The demo continues root install/build/link/generate with developer mode and CDN 
 
 Stable releases require an exact `vX.Y.Z` tag matching `package.json`. Explicit npm and Aliyun jobs must succeed before GitHub Release creation. That completed release enables stable demo and production docs deployment from the same tag, plus ready-for-release issue closure. Release runs are serialized. Refuse npm publication below npm latest. Immediately before either production deployment, require the candidate's completed stable GitHub Release to exist and no newer completed stable release. GitHub Release creation proves both publishers succeeded; a newer npm-only publication does not block retrying the latest completed release's deployment. Rerun failed jobs to retry deployment without repeating successful publishing jobs. Manual version bumps/tags remain; merging to `main` never publishes npm or updates production.
 
-Use only Workers `redefine-demo` and `redefine-docs`, retaining production domains `redefine.ohevan.com` and `redefine-docs.ohevan.com`. Main updates the named `staging` Preview under each Worker; PRs use `pr-N`. Both run `wrangler preview --ignore-base-config` against the top-level Worker without a Wrangler environment. Capture native generated Preview URLs for GitHub deployment environments and summaries from `.preview_urls[0]` in the `type: "preview"` NDJSON record written to `WRANGLER_OUTPUT_FILE_PATH`, keeping console asset progress logs out of parsing; no custom Preview routing is required. Existing standalone staging Workers remain untouched until replacement Previews pass live acceptance.
+Use only Workers `redefine-demo` and `redefine-docs`, retaining production domains `redefine.ohevan.com` and `redefine-docs.ohevan.com`. Main updates the named `Staging` Preview under each Worker; PRs use `pr-N`. Both run `wrangler preview --ignore-base-config` against the top-level Worker without a Wrangler environment. Capture native generated Preview URLs for GitHub deployment environments and summaries from `.preview_urls[0]` in the `type: "preview"` NDJSON record written to `WRANGLER_OUTPUT_FILE_PATH`, keeping console asset progress logs out of parsing; no custom Preview routing is required. Existing standalone staging Workers remain untouched until replacement Previews pass live acceptance.
 
 | GitHub environment | Rule type | Allowed ref |
 | --- | --- | --- |

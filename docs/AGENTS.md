@@ -29,7 +29,7 @@ docs-package implementation details.
 - Live Workers deployment: `pnpm deploy` after a production bundle, only when
   explicitly authorized and account credentials/domain setup are ready.
 - Live staging Preview: run `pnpm exec wrangler preview` with
-  `--name staging --ignore-base-config` after the Worker bundle,
+  `--name Staging --ignore-base-config` after the Worker bundle,
   with the same authorization requirement. PR Previews use `--name pr-N`.
   Workflows read `.preview_urls[0]` from the `type: "preview"` NDJSON record
   in `WRANGLER_OUTPUT_FILE_PATH`; console stdout includes asset progress logs.
@@ -155,7 +155,7 @@ docs-package implementation details.
   required rclone peer is installed but its unused binary download is denied.
 - Runtime previews are trusted-only; never deploy fork runtime code with
   production resources. `.open-next/` and `.wrangler/` are generated state.
-- PRs target `main`; relevant pushes deploy the named `staging` Preview under
+- PRs target `main`; relevant pushes deploy the named `Staging` Preview under
   Worker `redefine-docs`, using its generated Preview URL. Do not use a
   separate Wrangler environment or staging Worker.
 - `docs-production` deploys the latest successfully published stable `vX.Y.Z`
@@ -163,7 +163,7 @@ docs-package implementation details.
   Worker `redefine-docs` and `redefine-docs.ohevan.com`. The latest completed
   stable GitHub Release check prevents an older run from rolling docs back.
 - Same-repository PRs may deploy named `pr-N` Previews under `redefine-docs`;
-  these remain separate from the named `staging` Preview. GitHub rules are
+  these remain separate from the named `Staging` Preview. GitHub rules are
   Tag `v*` for `docs-production`, Branch `main` for `docs-staging`, and Branch
   `refs/pull/*/merge` for `docs-pr-preview`. Credentials stay once in repository
   Actions secrets; environments control restrictions and approvals.

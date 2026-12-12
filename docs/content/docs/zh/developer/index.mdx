@@ -46,9 +46,9 @@ pnpm dev
 
 本地执行 `pnpm dev` 时会加载开发覆盖配置。所有部署演示站都使用已跟踪的演示站设置和主题默认值，关闭开发模式及 CDN，不改写配置文件。每次部署的模板、CSS 和 JavaScript 均来自同一次检出；主题用户仍可使用原有 CDN 选项。
 
-`main` 是唯一长期分支，PR 均以 `main` 为目标。相关变更推送到 `main` 后会更新演示站和文档各自名为 `staging` 的 Preview；合并不会发布 npm，也不会更新生产站点。稳定演示站 `redefine.ohevan.com` 和生产文档站 `redefine-docs.ohevan.com` 都在最新稳定 `vX.Y.Z` 标签的 npm、Aliyun 和 GitHub Release 发布完成后，从该标签构建并部署。`dev/` 工具目录继续保留。
+`main` 是唯一长期分支，PR 均以 `main` 为目标。相关变更推送到 `main` 后会更新演示站和文档各自名为 `Staging` 的 Preview；合并不会发布 npm，也不会更新生产站点。稳定演示站 `redefine.ohevan.com` 和生产文档站 `redefine-docs.ohevan.com` 都在最新稳定 `vX.Y.Z` 标签的 npm、Aliyun 和 GitHub Release 发布完成后，从该标签构建并部署。`dev/` 工具目录继续保留。
 
-只使用两个 Worker：`redefine-demo` 和 `redefine-docs`，生产域名分别为 `redefine.ohevan.com` 和 `redefine-docs.ohevan.com`。每个 Worker 下的 `staging` Preview 用于主分支，`pr-N` Preview 用于对应 PR；不使用独立 staging Worker 或 Wrangler 环境。staging 和 PR 均访问 Cloudflare 生成的 Preview URL，工作流将其写入 GitHub 部署环境及作业摘要，不配置自定义预览路由。现有独立 staging Worker 在替代预览通过线上验收前保留，不在本次代码变更中删除。
+只使用两个 Worker：`redefine-demo` 和 `redefine-docs`，生产域名分别为 `redefine.ohevan.com` 和 `redefine-docs.ohevan.com`。每个 Worker 下的 `Staging` Preview 用于主分支，`pr-N` Preview 用于对应 PR；不使用独立 staging Worker 或 Wrangler 环境。staging 和 PR 均访问 Cloudflare 生成的 Preview URL，工作流将其写入 GitHub 部署环境及作业摘要，不配置自定义预览路由。现有独立 staging Worker 在替代预览通过线上验收前保留，不在本次代码变更中删除。
 
 GitHub 部署环境使用以下名称及规则类型：
 
@@ -56,8 +56,8 @@ GitHub 部署环境使用以下名称及规则类型：
 | ----------------- | -------- | ------------------- | -------------------------------------- |
 | `demo-production` | Tag      | `v*`                | 完成发布后的稳定演示站                 |
 | `docs-production` | Tag      | `v*`                | 完成发布后的生产文档                   |
-| `demo-staging`    | Branch   | `main`              | 演示站命名 `staging` Preview           |
-| `docs-staging`    | Branch   | `main`              | 文档命名 `staging` Preview             |
+| `demo-staging`    | Branch   | `main`              | 演示站命名 `Staging` Preview           |
+| `docs-staging`    | Branch   | `main`              | 文档命名 `Staging` Preview             |
 | `demo-pr-preview` | Branch   | `main`              | 受信任 `workflow_run` 部署 PR 静态产物 |
 | `docs-pr-preview` | Branch   | `refs/pull/*/merge` | 仅同仓库 PR 的运行时预览               |
 
@@ -74,7 +74,7 @@ GitHub 部署环境使用以下名称及规则类型：
 
 演示站部署使用 Cloudflare Workers Static Assets（不是 Pages）和 `dev/site/wrangler.jsonc`；演示站与文档统一固定使用 Wrangler `4.170.0`。PR 评论使用 Cloudflare 返回的预览 URL，不再提供 `vercel.app` 别名。构建和部署作业分离：PR 构建没有部署凭据，演示站部署作业只接收生成的静态文件，并通过 `main` 上受信任的 `workflow_run` 使用工具和配置，不执行 PR 提供的脚本。平台控制文件和符号链接不会进入静态部署包。文档运行时 PR 预览仅允许同仓库 PR，不部署 fork 代码。
 
-`node dev/prepare-demo.mjs` 将已生成的站点整理到被忽略的 `dev/site/.cloudflare/static/`。`pnpm --dir dev/site deploy:check` 只检查打包，不上传；`pnpm --dir dev/site deploy` 向 `redefine-demo` 生产部署。在 `dev/site` 或 `docs` 中执行 `pnpm exec wrangler preview --name staging --ignore-base-config` 可更新对应 Worker 的 staging Preview，PR 使用 `--name pr-N`。工作流设置 `WRANGLER_OUTPUT_FILE_PATH`，使用 `jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH"` 从 NDJSON 文件提取 URL，避免控制台资源上传日志干扰解析。预览配置使用本地 `previews` 块，不继承生产路由或 Dashboard Base 配置；资源目录保留在顶层。实际部署需要单独批准。不要手动编辑 `.cloudflare/` 或 `.wrangler/` 生成状态。
+`node dev/prepare-demo.mjs` 将已生成的站点整理到被忽略的 `dev/site/.cloudflare/static/`。`pnpm --dir dev/site deploy:check` 只检查打包，不上传；`pnpm --dir dev/site deploy` 向 `redefine-demo` 生产部署。在 `dev/site` 或 `docs` 中执行 `pnpm exec wrangler preview --name Staging --ignore-base-config` 可更新对应 Worker 的 staging Preview，PR 使用 `--name pr-N`。工作流设置 `WRANGLER_OUTPUT_FILE_PATH`，使用 `jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH"` 从 NDJSON 文件提取 URL，避免控制台资源上传日志干扰解析。预览配置使用本地 `previews` 块，不继承生产路由或 Dashboard Base 配置；资源目录保留在顶层。实际部署需要单独批准。不要手动编辑 `.cloudflare/` 或 `.wrangler/` 生成状态。
 
 ## 构建与清理
 

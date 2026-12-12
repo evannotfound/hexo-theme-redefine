@@ -28,7 +28,7 @@ package-specific command says otherwise.
 - Docs Worker packaging uses `pnpm --dir docs build:worker` followed by
   `deploy:check`; `.open-next/` includes its read-only static cache and must not
   be committed. Production docs follow the latest successfully published stable
-  tag; relevant `main` pushes update the named `staging` Preview. Docs PR runtime
+  tag; relevant `main` pushes update the named `Staging` Preview. Docs PR runtime
   previews are same-repository only.
 - Keep changes in the owning package. For cross-package behavior, run each
   affected package's checks.
@@ -129,7 +129,7 @@ commit `source/css/build/` or `source/js/build/`; CI rejects them.
 
 - `main` is the only long-lived branch; pull requests target `main`. The `dev/`
   directory remains local tooling and demo content.
-- Relevant pushes to `main` deploy named demo and docs `staging` Previews.
+- Relevant pushes to `main` deploy named demo and docs `Staging` Previews.
   They do not publish npm or update the stable demo or production docs.
 - `release.yml` validates exact stable `vX.Y.Z` tags, builds/checks the package,
   publishes npm and Aliyun, then creates the GitHub Release. Stable demo and
@@ -157,7 +157,7 @@ commit `source/css/build/` or `source/js/build/`; CI rejects them.
   control restrictions and approvals, not duplicate copies of repository secrets.
 - Use only Workers `redefine-demo` and `redefine-docs`. Production retains
   `redefine.ohevan.com` and `redefine-docs.ohevan.com`. Staging uses
-  `wrangler preview --name staging --ignore-base-config`; PRs use
+  `wrangler preview --name Staging --ignore-base-config`; PRs use
   `--name pr-N` under the same top-level Worker, without a Wrangler environment.
   Capture generated Preview URLs for GitHub environments and summaries from
   `.preview_urls[0]` in the `type: "preview"` NDJSON record written to

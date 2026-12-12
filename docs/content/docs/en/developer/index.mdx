@@ -61,7 +61,7 @@ Deployments do not rewrite configuration. Their templates, CSS, and JavaScript
 come from the same checkout; theme users retain their CDN options.
 
 `main` is the only long-lived branch, and PRs target `main`. Relevant pushes
-update named `staging` Previews for the demo and docs; merges do not publish npm
+update named `Staging` Previews for the demo and docs; merges do not publish npm
 or update production. The stable demo at `redefine.ohevan.com` and production
 docs at `redefine-docs.ohevan.com` both build and deploy from the latest stable
 `vX.Y.Z` tag after npm, Aliyun, and GitHub Release publication complete.
@@ -69,7 +69,7 @@ The `dev/` tooling directory remains.
 
 Use only two Workers, `redefine-demo` and `redefine-docs`, with production domains
 `redefine.ohevan.com` and `redefine-docs.ohevan.com`, respectively. Each Worker
-has a named `staging` Preview for main and named `pr-N` Previews for PRs, without
+has a named `Staging` Preview for main and named `pr-N` Previews for PRs, without
 a separate staging Worker or Wrangler environment. Staging and PRs use
 Cloudflare's generated Preview URLs, exposed in GitHub deployment environments
 and job summaries, with no custom Preview routing. Existing standalone staging
@@ -82,8 +82,8 @@ GitHub deployment environments use these exact names and rule types:
 | ------------------ | --------- | ------------------- | --------------------------------------------- |
 | `demo-production`  | Tag       | `v*`                | Stable demo after completed publication       |
 | `docs-production`  | Tag       | `v*`                | Production docs after completed publication   |
-| `demo-staging`     | Branch    | `main`              | Named demo `staging` Preview                  |
-| `docs-staging`     | Branch    | `main`              | Named docs `staging` Preview                  |
+| `demo-staging`     | Branch    | `main`              | Named demo `Staging` Preview                  |
+| `docs-staging`     | Branch    | `main`              | Named docs `Staging` Preview                  |
 | `demo-pr-preview`  | Branch    | `main`              | PR static artifact via trusted `workflow_run` |
 | `docs-pr-preview`  | Branch    | `refs/pull/*/merge` | Same-repository PR runtime preview            |
 
@@ -121,7 +121,7 @@ same-repository PRs and never deploy fork code.
 `dev/site/.cloudflare/static/`. `pnpm --dir dev/site deploy:check` checks
 packaging without uploading; `pnpm --dir dev/site deploy` deploys production
 to `redefine-demo`. From `dev/site` or `docs`, run
-`pnpm exec wrangler preview --name staging --ignore-base-config`
+`pnpm exec wrangler preview --name Staging --ignore-base-config`
 to update that Worker's staging Preview; PRs use `--name pr-N`.
 Workflows set `WRANGLER_OUTPUT_FILE_PATH` and extract the URL with
 `jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH"`

@@ -8,7 +8,7 @@ Deployment workflows MUST preserve the production demo domain `redefine.ohevan.c
 
 - **WHEN** a `main` push or a PR targeting `main` generates the demo successfully
 - **THEN** trusted Cloudflare deployment tooling publishes the generated static output
-- **AND** `main` updates the named `staging` Preview and each PR updates its named `pr-N` Preview, exposing the actual Cloudflare Preview URL
+- **AND** `main` updates the named `Staging` Preview and each PR updates its named `pr-N` Preview, exposing the actual Cloudflare Preview URL
 - **AND** fork artifacts do not supply executable deployment code or credentials
 
 #### Scenario: Production is deployed

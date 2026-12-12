@@ -72,12 +72,12 @@ notes. After npm, Aliyun, and GitHub Release publication complete, the release
 can deploy both the stable demo and production docs from that tag and close
 issues labeled `ready for release`.
 
-`main` is the only long-lived branch. Relevant pushes update the named `staging`
+`main` is the only long-lived branch. Relevant pushes update the named `Staging`
 Preview under each of the two Workers, `redefine-demo` and `redefine-docs`.
 GitHub deployment environments and job summaries expose Cloudflare's generated
 Preview URLs. PRs use separate named `pr-N` Previews under the same Workers.
 Both use `wrangler preview --ignore-base-config` without a Wrangler
-environment; `--name staging` or `--name pr-N` selects the Preview.
+environment; `--name Staging` or `--name pr-N` selects the Preview.
 Workflows set `WRANGLER_OUTPUT_FILE_PATH` and read `.preview_urls[0]` from its
 `type: "preview"` NDJSON record, keeping asset progress logs out of URL parsing.
 Merges do not publish npm or update production. The stable demo at
@@ -104,8 +104,8 @@ environments control restrictions and approvals without duplicating secrets:
 | --- | --- | --- | --- |
 | `demo-production` | Tag | `v*` | Stable demo after completed release publication |
 | `docs-production` | Tag | `v*` | Production docs after completed release publication |
-| `demo-staging` | Branch | `main` | Named demo `staging` Preview |
-| `docs-staging` | Branch | `main` | Named docs `staging` Preview |
+| `demo-staging` | Branch | `main` | Named demo `Staging` Preview |
+| `docs-staging` | Branch | `main` | Named docs `Staging` Preview |
 | `demo-pr-preview` | Branch | `main` | Static PR artifact via trusted `workflow_run` |
 | `docs-pr-preview` | Branch | `refs/pull/*/merge` | Same-repository PR runtime preview |
 
