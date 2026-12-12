@@ -22,7 +22,6 @@ jobs:
           runtime: node@24
           cache: true
       - run: pnpm build
-      - run: node dev/site-mode.mjs production
       - run: node dev/link-theme.mjs
       - run: pnpm --dir dev/site exec hexo generate
       - uses: actions/upload-artifact@v4

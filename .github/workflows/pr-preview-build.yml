@@ -29,9 +29,6 @@ jobs:
       - name: Build Theme Assets
         run: pnpm build
 
-      - name: Configure Preview Mode
-        run: node dev/site-mode.mjs preview
-
       - name: Link Local Theme
         run: node dev/link-theme.mjs
 
