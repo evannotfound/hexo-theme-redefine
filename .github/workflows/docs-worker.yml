@@ -2,7 +2,7 @@ name: Docs Worker
 
 on:
   pull_request:
-    branches: [main, dev]
+    branches: [main]
     paths: ["docs/**", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".github/workflows/docs-worker.yml"]
   push:
     branches: [main]

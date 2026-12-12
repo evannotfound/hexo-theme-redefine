@@ -38,7 +38,7 @@ jobs:
               head: `${run.head_repository.owner.login}:${run.head_branch}`,
             });
             const pr = prs.find(pr =>
-              pr.base.ref === "dev" &&
+              pr.base.ref === "main" &&
               pr.head.sha === run.head_sha &&
               pr.head.repo.full_name === run.head_repository.full_name
             );
