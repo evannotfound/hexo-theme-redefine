@@ -2,7 +2,7 @@
 
 The root is the published Hexo theme; `dev/site/` is its canonical demo and `docs/` is a private Next.js/Fumadocs workspace. The standalone version API is deprecated, not a migration target. Its live service, VPS scheduler, and sibling `../redefine-version-api` repository remain unchanged pending a replacement release and separately chosen retirement date.
 
-`prod-deploy.yml` deploys `main`, `dev-deploy.yml` deploys `dev`, and the PR preview workflows split unprivileged generation from privileged `workflow_run` artifact deployment and commenting. Their Vercel packaging and aliases are platform dependencies, not part of the desired public contract. npm and Aliyun theme releases are unrelated and remain unchanged.
+`main` is the sole long-lived branch. `dev-deploy.yml` deploys its preview, and relevant `main` changes deploy docs. `release.yml` validates stable version tags, publishes npm and Aliyun, creates the GitHub Release, then enables stable demo deployment and issue closure. PR previews target `main` and split unprivileged generation from privileged `workflow_run` artifact deployment and commenting.
 
 The user authorized proposal and implementation commits and subsequently replaced the API migration with direct theme checks. Make forward commits, not a migration revert. This authorization does not include live rollout or API retirement.
 
@@ -19,7 +19,7 @@ The user authorized proposal and implementation commits and subsequently replace
 
 - Cloudflare Pages, Astro, vinext, static-export rewrites, docs UI redesign, or changing the default docs locale.
 - A generic deployment framework, API framework, SQL store, distributed locking system, or speculative cache queues/Durable Objects.
-- Fixing unrelated locale/route issues, scanning CDN candidates/providers, removing third-party Vercel links, or altering theme release publication.
+- Fixing unrelated locale/route issues, scanning CDN candidates/providers, or removing third-party Vercel links.
 - Live deployments, resource provisioning, DNS/secrets/dashboard edits, sibling-repository edits, or automatic teardown.
 
 ## Decisions
@@ -32,9 +32,11 @@ The user authorized proposal and implementation commits and subsequently replace
 | Branch demo | same source, preview mode | separate preview-target static assets | `redefine-preview.ohevan.com` |
 | Documentation | `docs/` | OpenNext Worker + static assets | `redefine-docs.ohevan.com` |
 
-Use repository-managed Wrangler configuration and package scripts, not a combined Next.js application or dashboard-only build definition. Worker names and account/resource IDs must be confirmed before live use, not invented in the proposal.
+Use repository-managed configuration and package scripts, not a combined Next.js application or dashboard-only build definition. The demo uses `cf` and `cloudflare.config.ts`. Docs retain their OpenNext/Wrangler packaging: installed `cf@1.1.0` explicitly rejects OpenNext projects during `cf migrate --dry-run`; migrating to vinext is outside scope and requires a separate decision. Worker names and account/resource IDs must be confirmed before live use, not invented in the proposal.
 
-The demo continues root install/build/link/generate, using `dev/site-mode.mjs`: deployed developer mode off; preview CDN off; production versioned CDN on. Serve its generated multipage HTML, directory indexes, assets, and custom 404 through Workers Static Assets, without an SPA fallback or unnecessary application Worker. Preserve the custom branch-preview host through a dedicated preview-target deployment; PR previews get Cloudflare-generated URLs.
+The demo continues root install/build/link/generate with developer mode and CDN disabled through theme defaults and minimal demo overrides. Local `pnpm dev` applies `_config.dev.yml`; deployment never rewrites tracked configuration. Both demos serve templates and assets from the same checkout. Serve generated multipage HTML, directory indexes, assets, and custom 404 through Workers Static Assets, without an SPA fallback or unnecessary application Worker. `cf deploy .cloudflare/static` uses the trusted configuration, with `--mode preview` selecting the existing branch-preview Worker/domain; PR previews use `cf previews deploy .cloudflare/static --preview-name pr-N`.
+
+Stable releases require an exact `vX.Y.Z` tag matching `package.json`. Explicit npm and Aliyun jobs must succeed before GitHub Release creation, stable deployment, and ready-for-release issue closure. Release runs are serialized. Refuse npm publication below npm latest; immediately before stable deployment, require the tagged version to equal npm latest and have no newer published stable GitHub release. Rerun failed jobs to retry deployment without repeating successful publishing jobs. Manual version bumps/tags remain; merging to `main` never publishes npm.
 
 ### 2. Keep the docs runtime and use the smallest supported OpenNext setup
 
@@ -48,7 +50,7 @@ For current build-time SSG without revalidation, prefer OpenNext's read-only Wor
 
 ### 3. Use current Workers Previews, not aliased production versions
 
-Official documentation currently recommends Workers **Previews** for branches/PRs, requiring project-local Wrangler 4.135.0 or newer. They provide a stable Preview URL and a deployment-specific URL. Capture returned URLs for comments rather than synthesizing `workers.dev` names. Do not retain `vercel.app` aliases or use `versions upload --preview-alias` as branch isolation: Version URLs run against the uploaded version's production resources.
+Use Workers **Previews** for PRs. The demo's pinned `cf` CLI returns `preview_urls`; docs retain the supported Wrangler preview command while the OpenNext limitation remains unresolved. Capture returned URLs for comments rather than synthesizing `workers.dev` names. Do not retain `vercel.app` aliases or use version aliases as branch isolation: Version URLs run against the uploaded version's production resources.
 
 Use named PR Previews for the static demo and retain the separate branch-demo custom host described above. No Pages project is introduced. Pin the supported CLI and verify static-only artifact packaging in offline checks; do not prescribe an unverified flag sequence here.
 
@@ -74,7 +76,7 @@ Report each probed entry as available from this build machine for 2xx, missing f
 
 ### 6. Remove unused API infrastructure without retiring the live service
 
-Delete the newly added `services/version-api` package, Worker KV/Cron configuration, deployment workflow, workspace entry, and dependencies used only by it. Keep Wrangler and types still required by demo/docs. No API Worker, snapshot transfer, polling, distributed locking, compatibility proxy, or API-specific paid-plan prerequisite remains.
+Delete the newly added `services/version-api` package, Worker KV/Cron configuration, deployment workflow, workspace entry, and dependencies used only by it. Keep the CLI and types required by each owning package. No API Worker, snapshot transfer, polling, distributed locking, compatibility proxy, or API-specific paid-plan prerequisite remains.
 
 Add an aligned notice to the existing Chinese/English migration guides: updated themes use npm directly and configured-CDN installed-version probes; older published themes still call the old endpoint and will not switch automatically. The live API and VPS remain unchanged until the replacement release and a separately announced retirement date. No date is currently decided. Do not redirect the old endpoint to an incompatible npm response or change the sibling repository.
 
@@ -108,10 +110,10 @@ Update contributor guidance in English and Chinese and applicable `AGENTS.md` fi
 
 ### Checks before any rollout
 
-- Demo: run focused mode/generation checks and root `pnpm check`; verify built/local preview assets, production CDN policy, and multipage/404 artifact packaging without live deployment.
+- Demo: run root `pnpm check`; verify both demos' built/local assets, and multipage/404 artifact packaging with `cf` dry runs without live deployment.
 - Docs: run `pnpm --dir docs check`, OpenNext production build, and deployment dry-run/bundle-size checks. These prove source/build compatibility, not live locale/search/image behavior.
 - Theme checks: controlled request/timer tests for semantic comparison, independent npm failure, disabled CDN, selected provider/installed version paths, custom rendered URL parity, missing/unknown outcomes, and deadline cancellation without retries. Run theme build and generation checks without live CDN verification.
-- CI: check workflow structure and exercise artifact/provenance packaging at the trust boundary; reject PR-supplied executable config and stale artifacts. Leave npm/Aliyun behavior intact.
+- CI: check workflow structure and exercise artifact/provenance packaging at the trust boundary; reject PR-supplied executable config and stale artifacts. Test stable tag/version and stale publication/deployment decisions with controlled metadata.
 - Do not start servers or browsers by default. Only when explicitly approved, conduct targeted runtime route acceptance for locale redirects, representative English/Chinese docs, Mandarin search, Markdown endpoints, social images, and demo deep links/404s. Record runtime results separately from build/dry-run evidence.
 
 ### Separately approved operational cutover
@@ -139,3 +141,4 @@ Official documentation consulted on 2026-12-08; implementation must recheck vers
 - [Version URLs](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/) (the former `/workers/configuration/previews/` URL now documents this distinct feature).
 - [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
 - [npm registry API](https://github.com/npm/registry/blob/main/docs/REGISTRY-API.md) and [node-semver](https://github.com/npm/node-semver).
+- [cf projects](https://developers.cloudflare.com/cf/projects/), [programmatic configuration](https://developers.cloudflare.com/cf/projects/cloudflare-config/), and [Wrangler migration](https://developers.cloudflare.com/cf/wrangler/migrate/) rechecked on 2026-12-12.

@@ -27,7 +27,7 @@ Move the demo and documentation from Vercel to Cloudflare Workers while preservi
 
 ## Impact
 
-- Code changes affect `docs/`, `dev/`, `.github/workflows/`, workspace metadata/lockfile, and theme generation scripts; root theme publication to npm and Aliyun remains unchanged.
+- Code changes affect `docs/`, `dev/`, `.github/workflows/`, workspace metadata/lockfile, and theme generation scripts. The approved single-main follow-up makes `release.yml` explicitly orchestrate npm/Aliyun publication and stable demo deployment from version tags, while `main` pushes update preview and docs.
 - Dependencies include compatible OpenNext/Wrangler versions and runtime semver; no API Worker, KV, Cron, API framework, or database is needed.
 - Demo/docs account/zone identifiers, permissions, resource bindings, plan capacity, current dashboard branch connections, and domain routing remain explicit operational prerequisites. No paid-plan requirement exists solely for API polling.
 - The user authorized a separate proposal commit followed by implementation in coherent commits. Live resource creation, deployment, DNS/secret changes, sibling-repository modification, and old-infrastructure teardown remain outside this authorization.

@@ -12,7 +12,7 @@ Every PR preview, branch preview, and production demo build MUST use the tracked
 
 #### Scenario: Preview output is generated
 
-- **WHEN** a PR or `dev` branch preview is built
+- **WHEN** a PR targeting `main` or a `main` branch preview is built
 - **THEN** Hexo generates the site with developer mode disabled
 - **AND** generated pages reference built theme assets rather than source theme modules
 

@@ -44,15 +44,19 @@ pnpm dev
 
 `dev/site/_config.yml` 保存 Hexo 站点设置，`dev/site/_config.redefine.yml` 只保存演示站有意覆盖的主题设置，`dev/site/_config.dev.yml` 只保存本地开发模式覆盖。测试专用配置位于 `tests/fixtures/`。
 
-本地执行 `pnpm dev` 时会启用主题开发模式，并使用当前检出的主题资源。CI 在生成所有部署站点前都会关闭开发模式。PR 和分支预览使用当前检出的资源并关闭 CDN；生产演示站则保留配置中的版本化 CDN 行为。
+本地执行 `pnpm dev` 时会加载开发覆盖配置。所有部署演示站都使用已跟踪的演示站设置和主题默认值，关闭开发模式及 CDN，不改写配置文件。每次部署的模板、CSS 和 JavaScript 均来自同一次检出；主题用户仍可使用原有 CDN 选项。
 
-演示站部署使用 Cloudflare Workers Static Assets（不是 Pages）。`main` 的生产站保留 `redefine.ohevan.com`，`dev` 的分支预览保留 `redefine-preview.ohevan.com`；PR 评论使用 Cloudflare 返回的预览 URL，不再提供 `vercel.app` 别名。构建和部署作业分离：PR 构建没有部署凭据，部署作业只接收生成的静态文件，并使用受信任分支的工具和配置，不执行 PR 提供的脚本。平台控制文件和符号链接不会进入静态部署包。
+`main` 是唯一长期分支，PR 均以 `main` 为目标。推送到 `main` 会更新 `redefine-preview.ohevan.com`，相关文档变更会更新 `redefine-docs.ohevan.com`；合并不会发布 npm。稳定演示站 `redefine.ohevan.com` 只在最新稳定 `vX.Y.Z` 标签成功发布后更新。`dev/` 工具目录继续保留。
 
-`node dev/prepare-demo.mjs` 将已生成的站点整理到被忽略的 `dev/site/.cloudflare/static/`。`pnpm --dir dev/site deploy:check` 只检查打包，不上传。实际部署需要单独批准，并在 GitHub 对应部署环境中配置 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`，确认 Worker 名称、域名权限及环境保护规则。不要手动编辑 `.cloudflare/` 或 `.wrangler/` 生成状态。主题 npm 和 Aliyun 发布流程不受影响。
+演示站部署使用 Cloudflare Workers Static Assets（不是 Pages）、固定版本的 `cf` CLI 和 `dev/site/cloudflare.config.ts`。PR 评论使用 Cloudflare 返回的预览 URL，不再提供 `vercel.app` 别名。构建和部署作业分离：PR 构建没有部署凭据，部署作业只接收生成的静态文件，并使用受信任分支的工具和配置，不执行 PR 提供的脚本。平台控制文件和符号链接不会进入静态部署包。
+
+`node dev/prepare-demo.mjs` 将已生成的站点整理到被忽略的 `dev/site/.cloudflare/static/`。`pnpm --dir dev/site deploy:check` 执行 `cf deploy .cloudflare/static --dry-run`，只检查打包，不上传。`preview` 模式选择现有的 `redefine-demo-preview` Worker 及预览域名，默认模式选择 `redefine-demo`。PR 部署从受信任来源执行 `cf previews deploy .cloudflare/static --preview-name pr-N`。实际部署需要单独批准，并在 GitHub 对应部署环境中配置 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`，确认 Worker 名称、域名权限及环境保护规则。不要手动编辑 `.cloudflare/` 或 `.wrangler/` 生成状态。
 
 ## 构建与清理
 
 文档站保留 Next.js + Fumadocs 运行时，通过 OpenNext 部署到 Workers。Next.js 与 `eslint-config-next` 使用匹配的 `16.4.6`，适配器为 `1.20.20`；升级时应重新检查兼容范围。`pnpm --dir docs build:worker` 生成 `.open-next/`，`pnpm --dir docs deploy:check` 检查 Worker 打包，不部署。当前构建使用静态资源增量缓存，无需 R2 或队列。语言代理、搜索和 Markdown 路由保持不变；代理支持仍为实验性，构建通过不等同于线上验收。
+
+文档打包目前仍使用 Wrangler：`cf@1.1.0` 明确拒绝 OpenNext 项目。将文档框架改为 vinext 不在此次迁移范围内。
 
 请在仓库根目录执行以下命令：
 
@@ -85,7 +89,13 @@ RELEASE_LLM_URL=... RELEASE_LLM_KEY=... pnpm release:notes -- v2.10.0
 pnpm release:notes:check
 ```
 
-目标标签可以暂时不存在。命令只会在仓库根目录生成被 Git 忽略的 `release-notes.md`，不会发布 NPM 或 CDN 资源，也不会创建 GitHub Release。确认内容后再推送匹配的版本标签；CI 会先构建主题，再创建 GitHub Release。如果 OpenCode 不可用或生成内容未通过检查，CI 会改用 GitHub 自动生成的说明。
+目标标签可以暂时不存在。命令只会在仓库根目录生成被 Git 忽略的 `release-notes.md`，不会发布 npm 或 CDN 资源，也不会创建 GitHub Release。确认内容后再推送匹配的稳定版本标签；`release.yml` 会验证标签与包版本完全一致，构建主题、检查 npm 包内容，并从该标签构建演示站。显式的 npm 和 Aliyun 发布作业成功后，才会创建 GitHub Release、部署稳定演示站，并关闭标记为 `ready for release` 的 issue。如果 OpenCode 不可用或生成内容未通过检查，CI 会改用 GitHub 自动生成的说明。
+
+发布流程串行执行，并根据当前 npm latest 和已发布稳定版本防止旧版本重跑将 npm latest 或稳定演示站回退。若发布成功后演示站部署失败，请使用 GitHub 的 **Re-run failed jobs**，避免重复已成功的发布作业。
+
+首次包含新工作流的标签会启用此流程；旧标签不会追溯获得新工作流。
+
+启用流程前，将 npm 可信发布者的工作流文件名设为 `release.yml`，并检查现有 Aliyun 和 Cloudflare secrets。`Dev Preview` 应允许 `main`，`Production` 应允许稳定 `v*` 标签，`Docs Production` 仅允许 `main`；保留现有 `PR Preview` 和 `Docs Preview` 限制。审核后的结果推送到 `main` 后，将 GitHub 默认分支设为 `main`，并将未完成 PR 的目标分支及分支保护迁移到 `main`；只有验证新流程后才能删除 `dev`。
 
 ## 项目结构
 

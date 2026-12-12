@@ -9,7 +9,8 @@ package-specific command says otherwise.
 - Root theme: `_config.yml`, `languages/`, `layout/`, `scripts/`, and `source/`.
 - Demo fixtures and site configuration: `dev/site/`. Never edit the generated
   link at `dev/site/themes/redefine/`.
-- Demo deployments use Workers Static Assets via `dev/site/wrangler.jsonc`.
+- Demo deployments use Workers Static Assets via
+  `dev/site/cloudflare.config.ts` and the pinned `cf` CLI.
   `dev/prepare-demo.mjs` packages generated regular files into ignored
   `dev/site/.cloudflare/static/`; privileged PR deploys must use trusted tooling
   and configuration, never PR-provided executable code.
@@ -37,7 +38,7 @@ package-specific command says otherwise.
 
 - For isolated work, use a detached worktree instead of creating a task branch.
   After finishing and verifying the edits, merge the worktree commit directly
-  into the main development branch (`dev`), switch back to the main repository
+  into the main development branch (`main`), switch back to the main repository
   worktree, and remove the temporary worktree. The agent is responsible for
   cleaning up the worktree after the feature has been merged.
 
@@ -115,7 +116,17 @@ commit `source/css/build/` or `source/js/build/`; CI rejects them.
 
 ## Release and contribution
 
-- Pull requests target `dev`.
+- `main` is the only long-lived branch; pull requests target `main`. The `dev/`
+  directory remains local tooling and demo content.
+- Pushes to `main` deploy the demo preview and relevant docs changes. They do
+  not publish npm or update the stable demo.
+- `release.yml` validates exact stable `vX.Y.Z` tags, builds/checks the package,
+  publishes npm and Aliyun, then creates the GitHub Release. Stable demo
+  deployment and ready-for-release issue closure depend on successful
+  publication. Both demos serve local assets from the same checkout.
+- Release runs are serialized; npm latest and published stable releases prevent
+  older reruns from replacing a newer stable version. Use GitHub's "Re-run failed
+  jobs" option to retry deployment without rerunning successful publication jobs.
 - Use Conventional Commits. Before writing a commit message, silently review
   the complete staged diff and identify its dominant purpose, affected logical
   component, behavior before and after, and significant supporting work.

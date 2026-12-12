@@ -18,7 +18,7 @@ To start contributing to hexo-theme-redefine, please follow these steps:
 
 4. Make your changes in the package that owns them and test them locally.
 5. Commit your changes and push them to your forked repository.
-6. Create a pull request (PR) on GitHub to **`dev` branch**.
+6. Create a pull request (PR) on GitHub to **`main`**.
 
 ## Repository Areas
 
@@ -58,9 +58,32 @@ pnpm release:notes:check
 
 The target tag can be hypothetical. These commands only write the ignored
 `release-notes.md`; they do not publish npm or CDN assets and do not create a
-GitHub Release. A pushed matching tag runs the release workflow, which builds
-the theme and creates the GitHub Release. OpenCode failures fall back to
-GitHub-generated notes.
+GitHub Release. A pushed exact stable `vX.Y.Z` tag matching `package.json`
+runs `release.yml`: validate/build/package checks, npm and Aliyun publication,
+then GitHub Release creation. OpenCode failures fall back to GitHub-generated
+notes. Successful publication enables stable-demo deployment and closure of
+issues labeled `ready for release`.
+
+`main` is the only long-lived branch. Merges update
+`redefine-preview.ohevan.com` and, for relevant docs changes,
+`redefine-docs.ohevan.com`; they do not publish npm. The stable demo at
+`redefine.ohevan.com` follows the latest successfully published stable tag.
+Both demos serve built assets from their own checkout with CDN disabled.
+The `dev/` directory remains development tooling and demo content.
+
+Release runs are serialized. Version checks prevent older reruns from moving
+npm latest or the stable demo backwards. If deployment fails after publication,
+rerun failed jobs so successful publishing jobs are not repeated.
+The first tag containing these workflows activates the new flow; older tags
+do not acquire it retroactively.
+
+Before activating this flow, configure npm's trusted publisher with workflow
+filename `release.yml`; verify existing Aliyun and Cloudflare secrets. Allow
+`main` in `Dev Preview`, stable `v*` tags in `Production`, and keep
+`Docs Production` restricted to `main`. After the reviewed result is pushed
+and verified on `main`, set GitHub's default branch to `main`, retarget open
+PRs, and apply branch protections there.
+Delete `dev` only after that cutover is verified.
 
 ## Guidelines
 
@@ -82,7 +105,7 @@ We value your contributions and want to ensure they are appropriate for the proj
    footer: optimize style
    ```
 
-3. Do not commit generated assets (`source/js/build/**`, `source/css/build/**`) in ordinary PRs. PR CI rejects them. You can run `pnpm build` locally for verification; the output is generated locally or by release CI and is not committed to `dev` or `main`.
+3. Do not commit generated assets (`source/js/build/**`, `source/css/build/**`) in ordinary PRs. PR CI rejects them. You can run `pnpm build` locally for verification; the output is generated locally or by release CI and is not committed to `main`.
 
 4. Follow the existing code style and conventions.
 

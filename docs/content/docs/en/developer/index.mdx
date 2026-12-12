@@ -55,26 +55,35 @@ site configuration there; the generated `dev/site/themes/redefine/` link and
 `dev/site/_config.dev.yml` contains only the local development-mode override.
 Test-only configuration lives under `tests/fixtures/`.
 
-Local `pnpm dev` keeps theme developer mode enabled and uses checked-out theme
-assets. CI disables developer mode before generating every deployed site. PR
-and branch previews use checked-out assets with CDN disabled, while the
-production demo preserves the configured versioned CDN behavior.
+Local `pnpm dev` applies the development override. All deployed demos use the
+tracked demo settings and theme defaults, with developer mode and CDN disabled.
+Deployments do not rewrite configuration. Their templates, CSS, and JavaScript
+come from the same checkout; theme users retain their CDN options.
 
-The demo deploys through Cloudflare Workers Static Assets (not Pages). Production
-on `main` retains `redefine.ohevan.com`; the `dev` branch preview retains
-`redefine-preview.ohevan.com`. PR comments use the Preview URL returned by
+`main` is the only long-lived branch, and PRs target `main`. Pushes to `main`
+update `redefine-preview.ohevan.com` and relevant docs changes update
+`redefine-docs.ohevan.com`; merges do not publish npm. The stable demo at
+`redefine.ohevan.com` updates only after successful publication of the latest
+stable `vX.Y.Z` tag. The `dev/` tooling directory remains.
+
+The demo deploys through Cloudflare Workers Static Assets (not Pages), using
+the pinned `cf` CLI and `dev/site/cloudflare.config.ts`.
+PR comments use the Preview URL returned by
 Cloudflare instead of `vercel.app` aliases. Build and deploy jobs remain separate:
 PR builds have no deployment credentials, and deployment receives only generated
 static files, using trusted-branch tooling/configuration without executing PR
 scripts. Platform control files and symlinks are excluded from the static package.
 
 `node dev/prepare-demo.mjs` packages generated output into ignored
-`dev/site/.cloudflare/static/`. `pnpm --dir dev/site deploy:check` checks packaging
-without uploading. Live deployment needs separate approval and
+`dev/site/.cloudflare/static/`. `pnpm --dir dev/site deploy:check` runs
+`cf deploy .cloudflare/static --dry-run` without uploading. The preview mode
+selects the existing `redefine-demo-preview` Worker and preview domain; default
+mode selects `redefine-demo`. PR deployment uses
+`cf previews deploy .cloudflare/static --preview-name pr-N` from trusted source.
+Live deployment needs separate approval and
 `CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN` in the corresponding GitHub deployment
 environment, with confirmed Worker names, domain permissions, and environment
 protection rules. Do not edit generated `.cloudflare/` or `.wrangler/` state.
-Theme npm and Aliyun publication are unaffected.
 
 ## Build and Reset
 
@@ -86,6 +95,8 @@ adapter `1.20.20`; recheck compatibility when upgrading. Run
 The current build uses the static-assets incremental cache, without R2 or queues.
 Locale proxy, search, and Markdown routes remain unchanged. Proxy support is
 experimental; a passing build is not live acceptance.
+Docs packaging still uses Wrangler: `cf@1.1.0` explicitly rejects OpenNext
+projects. Changing the docs framework to vinext is not part of this migration.
 
 Run these commands from the repository root:
 
@@ -135,9 +146,27 @@ pnpm release:notes:check
 The target tag may not exist yet. These commands only write the Git-ignored
 `release-notes.md` at the repository root; they do not publish npm or CDN
 assets and do not create a GitHub Release. Review the output before pushing the
-matching version tag. CI builds the theme before creating the GitHub Release.
+matching stable version tag. `release.yml` verifies an exact tag/package match,
+builds the theme, checks npm package contents, and builds the demo from that
+tag. Explicit npm and Aliyun publication jobs must succeed before GitHub Release
+creation, stable demo deployment, and closure of issues labeled `ready for release`.
 If OpenCode is unavailable or its output fails validation, CI uses GitHub
 automatic release notes.
+
+Release runs are serialized. Current npm latest and published stable releases
+prevent an older rerun from moving npm latest or the stable demo backwards.
+If demo deployment fails after publication, use GitHub's **Re-run failed jobs**
+so successful publication jobs are not repeated.
+The first tag containing the new workflows activates this flow; older tags
+do not acquire it retroactively.
+
+Before enabling the flow, set npm's trusted-publisher workflow filename to
+`release.yml` and verify the existing Aliyun and Cloudflare secrets. Allow
+`main` in `Dev Preview`, stable `v*` tags in `Production`, and only `main` in
+`Docs Production`. Keep the existing `PR Preview` and `Docs Preview` restrictions.
+After the reviewed result is pushed to `main`, set GitHub's default branch to
+`main`, retarget open PRs, and apply branch protections there; delete `dev` only
+after the new flow is verified.
 
 ## Project Layout
 

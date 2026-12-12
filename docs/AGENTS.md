@@ -23,6 +23,9 @@ docs-package implementation details.
 - Production build: `pnpm build`
 - Workers production bundle: `pnpm build:worker` (OpenNext)
 - Workers packaging check: `pnpm deploy:check` (Wrangler dry-run; no upload)
+- The demo uses `cf`; docs retain OpenNext's Wrangler packaging. `cf@1.1.0`
+  explicitly rejects OpenNext projects. Do not migrate the docs framework to
+  vinext or replace the adapter to work around that limitation without approval.
 - Live Workers deployment: `pnpm deploy` after a production bundle, only when
   explicitly authorized and account credentials/domain setup are ready.
 - Start prod server: `pnpm start`
@@ -147,6 +150,9 @@ docs-package implementation details.
   required rclone peer is installed but its unused binary download is denied.
 - Runtime previews are trusted-only; never deploy fork runtime code with
   production resources. `.open-next/` and `.wrangler/` are generated state.
+- PRs target `main`; relevant pushes to `main` deploy Docs Production.
+  Same-repository PRs may deploy Docs Preview. Theme tags control the stable
+  demo, not docs production.
 
 ## Content generation
 
