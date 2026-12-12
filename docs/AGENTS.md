@@ -22,12 +22,15 @@ docs-package implementation details.
 - Dev server: `pnpm dev` (Next.js dev)
 - Production build: `pnpm build`
 - Workers production bundle: `pnpm build:worker` (OpenNext)
+- Workers staging bundle: `pnpm build:worker:staging` (OpenNext, `staging` env)
 - Workers packaging check: `pnpm deploy:check` (Wrangler dry-run; no upload)
-- The demo uses `cf`; docs retain OpenNext's Wrangler packaging. `cf@1.1.0`
-  explicitly rejects OpenNext projects. Do not migrate the docs framework to
-  vinext or replace the adapter to work around that limitation without approval.
+- Both demo and docs pin Wrangler `4.170.0`. Keep Next.js and eslint-config-next
+  at `16.4.6` and OpenNext at `1.20.20`; no framework or adapter replacement is
+  part of this deployment migration.
 - Live Workers deployment: `pnpm deploy` after a production bundle, only when
   explicitly authorized and account credentials/domain setup are ready.
+- Live staging deployment: `pnpm deploy:staging` after the staging bundle, with
+  the same authorization requirement.
 - Start prod server: `pnpm start`
 - Lint: `pnpm lint` (eslint-config-next core-web-vitals)
 - Typecheck: `pnpm typecheck` (fumadocs-mdx + next typegen + tsc)
@@ -150,9 +153,18 @@ docs-package implementation details.
   required rclone peer is installed but its unused binary download is denied.
 - Runtime previews are trusted-only; never deploy fork runtime code with
   production resources. `.open-next/` and `.wrangler/` are generated state.
-- PRs target `main`; relevant pushes to `main` deploy Docs Production.
-  Same-repository PRs may deploy Docs Preview. Theme tags control the stable
-  demo, not docs production.
+- PRs target `main`; relevant pushes deploy `docs-staging` to Worker
+  `redefine-docs-staging` using the `staging` config in `wrangler.jsonc`.
+  Use its generated `workers.dev` URL, with no custom domain.
+- `docs-production` deploys the latest successfully published stable `vX.Y.Z`
+  tag after npm, Aliyun, and GitHub Release publication complete. It retains
+  Worker `redefine-docs` and `redefine-docs.ohevan.com`. The latest completed
+  stable GitHub Release check prevents an older run from rolling docs back.
+- Same-repository PRs may deploy `docs-pr-preview`; these runtime previews
+  remain separate from persistent staging. The GitHub environment rules are
+  Tag `v*` for `docs-production`, Branch `main` for `docs-staging`, and Branch
+  `refs/pull/*/merge` for `docs-pr-preview`. Credentials stay once in repository
+  Actions secrets; environments control restrictions and approvals.
 
 ## Content generation
 
@@ -161,8 +173,8 @@ docs-package implementation details.
 
 ## Agent rules
 
-- The repository-level docs-focused OpenCode agent is
-  `../.opencode/agents/docs-maintainer.md`.
+- The repository-level docs-focused OpenCode subagent is `redefine-docs` at
+  `../.opencode/agents/redefine-docs.md`, using `openai/gpt-6.1-sol#high`.
 - Use it for documentation tasks that require bilingual parity or coordinated locale updates.
 - If new rules are added, update this file and the OpenCode agent accordingly.
 

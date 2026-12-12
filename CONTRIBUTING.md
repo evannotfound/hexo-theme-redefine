@@ -8,7 +8,8 @@ Before you start, please make sure you read the [README](README.md) and familiar
 
 To start contributing to hexo-theme-redefine, please follow these steps:
 
-Use pnpm `11.20.0` and Node.js 24.x, at least `24.22.0` for the pinned `cf` CLI.
+Use pnpm `11.20.0` and Node.js 24.x. Demo and docs deployments both pin
+Wrangler `4.170.0`.
 
 1. Fork the [repository](https://github.com/EvanNotFound/hexo-theme-redefine) on GitHub.
 2. Clone your forked repository to your local machine.
@@ -53,6 +54,10 @@ canonical version and keep matching `meta.json` navigation files aligned.
 Release version bumps and tag creation remain manual. Before pushing a matching
 version tag, generate and inspect the bilingual release-note preview locally:
 
+Local and CI generation use the repository-pinned OpenCode 2 with GPT-6.1 Sol
+(`openai/gpt-6.1-sol#high`). Provider settings still come from `RELEASE_LLM_URL`
+and `RELEASE_LLM_KEY`.
+
 ```sh
 RELEASE_LLM_URL=... RELEASE_LLM_KEY=... pnpm release:notes -- v2.10.0
 pnpm release:notes:check
@@ -63,18 +68,24 @@ The target tag can be hypothetical. These commands only write the ignored
 GitHub Release. A pushed exact stable `vX.Y.Z` tag matching `package.json`
 runs `release.yml`: validate/build/package checks, npm and Aliyun publication,
 then GitHub Release creation. OpenCode failures fall back to GitHub-generated
-notes. Successful publication enables stable-demo deployment and closure of
+notes. After npm, Aliyun, and GitHub Release publication complete, the release
+can deploy both the stable demo and production docs from that tag and close
 issues labeled `ready for release`.
 
-`main` is the only long-lived branch. Merges update
-`redefine-preview.ohevan.com` and, for relevant docs changes,
-`redefine-docs.ohevan.com`; they do not publish npm. The stable demo at
-`redefine.ohevan.com` follows the latest successfully published stable tag.
+`main` is the only long-lived branch. Relevant pushes update demo staging at
+`redefine-preview.ohevan.com` and docs staging on the `redefine-docs-staging`
+Worker's generated `workers.dev` URL. Docs staging uses the `staging`
+environment in `docs/wrangler.jsonc` and has no custom domain.
+Merges do not publish npm or update production. The stable demo at
+`redefine.ohevan.com` and production docs at `redefine-docs.ohevan.com`
+follow the latest successfully published stable tag. Their Workers remain
+`redefine-demo` and `redefine-docs`; demo staging remains `redefine-demo-preview`.
 Both demos serve built assets from their own checkout with CDN disabled.
 The `dev/` directory remains development tooling and demo content.
 
 Release runs are serialized. npm latest prevents older npm publication; completed
-stable GitHub Releases decide demo eligibility and prevent demo rollbacks.
+stable GitHub Releases decide demo/docs production eligibility and prevent
+deployment rollbacks.
 If deployment fails after publication, rerun failed jobs so successful publishing
 jobs are not repeated.
 The first tag containing these workflows activates the new flow; older tags
@@ -82,12 +93,19 @@ do not acquire it retroactively.
 
 Before activating this flow, configure npm's trusted publisher with workflow
 filename `release.yml`; verify existing Aliyun and Cloudflare repository Actions
-secrets. Credentials are stored once; deployment environments control restrictions
-and approvals. Allow `main` in `Dev Preview`, stable `v*` tags in `Production`,
-and keep `Docs Production` restricted to `main`. After the reviewed result is pushed
-and verified on `main`, set GitHub's default branch to `main`, retarget open
-PRs, and apply branch protections there.
-Delete `dev` only after that cutover is verified.
+secrets. Credentials are stored once in repository Actions secrets; deployment
+environments control restrictions and approvals without duplicating secrets:
+
+| GitHub environment | Rule type | Allowed ref | Deployment |
+| --- | --- | --- | --- |
+| `demo-production` | Tag | `v*` | Stable demo after completed release publication |
+| `docs-production` | Tag | `v*` | Production docs after completed release publication |
+| `demo-staging` | Branch | `main` | Persistent demo staging |
+| `docs-staging` | Branch | `main` | Persistent docs staging |
+| `demo-pr-preview` | Branch | `main` | Static PR artifact via trusted `workflow_run` |
+| `docs-pr-preview` | Branch | `refs/pull/*/merge` | Same-repository PR runtime preview |
+
+PR previews remain separate from persistent staging.
 
 ## Guidelines
 

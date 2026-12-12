@@ -10,7 +10,7 @@ package-specific command says otherwise.
 - Demo fixtures and site configuration: `dev/site/`. Never edit the generated
   link at `dev/site/themes/redefine/`.
 - Demo deployments use Workers Static Assets via
-  `dev/site/cloudflare.config.ts` and the pinned `cf` CLI.
+  `dev/site/wrangler.jsonc` and Wrangler `4.170.0`, pinned in both demo and docs.
   `dev/prepare-demo.mjs` packages generated regular files into ignored
   `dev/site/.cloudflare/static/`; privileged PR deploys must use trusted tooling
   and configuration, never PR-provided executable code.
@@ -27,12 +27,13 @@ package-specific command says otherwise.
   `docs/src/`. Follow `docs/AGENTS.md` for all `docs/**` work.
 - Docs Worker packaging uses `pnpm --dir docs build:worker` followed by
   `deploy:check`; `.open-next/` includes its read-only static cache and must not
-  be committed. Production runtime deploys come from `main`; docs previews are
-  same-repository only and API fork PRs never deploy.
+  be committed. Production docs follow the latest successfully published stable
+  tag; relevant `main` pushes update separate docs staging. Docs PR runtime
+  previews are same-repository only.
 - Keep changes in the owning package. For cross-package behavior, run each
   affected package's checks.
-- Use pnpm `11.20.0` and Node.js 24.x, at least `24.22.0` for the pinned `cf`
-  CLI. Change dependencies in the owning `package.json`; let pnpm update the
+- Use pnpm `11.20.0` and Node.js 24.x.
+  Change dependencies in the owning `package.json`; let pnpm update the
   root `pnpm-lock.yaml`.
 - Credentials are stored once in repository Actions secrets. Deployment
   environments control branch/tag restrictions and approvals.
@@ -121,16 +122,37 @@ commit `source/css/build/` or `source/js/build/`; CI rejects them.
 
 - `main` is the only long-lived branch; pull requests target `main`. The `dev/`
   directory remains local tooling and demo content.
-- Pushes to `main` deploy the demo preview and relevant docs changes. They do
-  not publish npm or update the stable demo.
+- Relevant pushes to `main` deploy demo and docs staging. They do not publish
+  npm or update the stable demo or production docs.
 - `release.yml` validates exact stable `vX.Y.Z` tags, builds/checks the package,
-  publishes npm and Aliyun, then creates the GitHub Release. Stable demo
-  deployment and ready-for-release issue closure depend on successful
-  publication. Both demos serve local assets from the same checkout.
+  publishes npm and Aliyun, then creates the GitHub Release. Stable demo and
+  production docs deployment and ready-for-release issue closure follow that
+  completed publication chain. Both production sites build from the release
+  tag. Each demo serves local assets from its own checkout.
 - Release runs are serialized. npm latest prevents older npm publication; the
-  latest completed stable GitHub Release controls demo deployment. Use GitHub's
+  latest completed stable GitHub Release controls demo and docs production
+  deployment to prevent rollback. Use GitHub's
   "Re-run failed jobs" option to retry deployment without rerunning successful
   publication jobs.
+- GitHub deployment environments use these exact restrictions:
+
+  | Environment | Rule type | Allowed ref |
+  | --- | --- | --- |
+  | `demo-production` | Tag | `v*` |
+  | `docs-production` | Tag | `v*` |
+  | `demo-staging` | Branch | `main` |
+  | `docs-staging` | Branch | `main` |
+  | `demo-pr-preview` | Branch | `main` |
+  | `docs-pr-preview` | Branch | `refs/pull/*/merge` |
+
+  Demo PR deployment runs through trusted `workflow_run` on `main`; docs PR
+  runtime deployment accepts same-repository PRs only. These environments
+  control restrictions and approvals, not duplicate copies of repository secrets.
+- Production docs keep Worker `redefine-docs` and `redefine-docs.ohevan.com`.
+  Docs staging uses the `staging` environment in `docs/wrangler.jsonc`, Worker
+  `redefine-docs-staging`, and its generated `workers.dev` URL; do not invent a
+  custom domain. Demo Workers `redefine-demo` and `redefine-demo-preview` retain
+  `redefine.ohevan.com` and `redefine-preview.ohevan.com`.
 - Use Conventional Commits. Before writing a commit message, silently review
   the complete staged diff and identify its dominant purpose, affected logical
   component, behavior before and after, and significant supporting work.
@@ -154,5 +176,7 @@ commit `source/css/build/` or `source/js/build/`; CI rejects them.
 - Preview release notes with
   `RELEASE_LLM_URL=... RELEASE_LLM_KEY=... pnpm release:notes -- v2.10.0`, then
   run `pnpm release:notes:check`. This does not publish a release.
+  Local and CI generation use the repository-pinned OpenCode 2 and
+  `openai/gpt-6.1-sol#high`; CI retains GitHub-generated notes as its fallback.
 - Release tags are `vX.Y.Z` and must match `package.json`; pushing one runs the
   release workflow. Version bumps and tag creation are manual.

@@ -2,7 +2,7 @@
 
 ### Requirement: Services deploy independently on Workers
 
-The monorepo MUST own independently deployable Hexo demo and Next.js/Fumadocs documentation on Cloudflare Workers, not Pages. GitHub Actions MUST remain the CI/deployment orchestrator. Production demo, branch demo, and docs MUST retain `redefine.ohevan.com`, `redefine-preview.ohevan.com`, and `redefine-docs.ohevan.com` respectively. npm and Aliyun theme publication MUST remain unaffected. The standalone version API MUST NOT be migrated to Workers.
+The monorepo MUST own independently deployable Hexo demo and Next.js/Fumadocs documentation on Cloudflare Workers, not Pages. GitHub Actions MUST remain the CI/deployment orchestrator. Production demo, branch demo, and docs MUST retain `redefine.ohevan.com`, `redefine-preview.ohevan.com`, and `redefine-docs.ohevan.com` respectively. Both packages MUST pin Wrangler `4.170.0`. Production demo and docs MUST deploy from the latest completed stable release tag after npm, Aliyun, and GitHub Release publication complete; relevant `main` pushes MUST deploy persistent staging without publishing npm or updating production. Docs staging MUST use Worker `redefine-docs-staging` and its generated `workers.dev` URL without a new custom domain. The standalone version API MUST NOT be migrated to Workers.
 
 #### Scenario: A service is prepared for deployment
 - **WHEN** a service's build succeeds
@@ -13,6 +13,11 @@ The monorepo MUST own independently deployable Hexo demo and Next.js/Fumadocs do
 - **WHEN** approved domain migration completes
 - **THEN** each existing custom domain serves its corresponding service from Workers
 - **AND** the existing live version API is left unchanged for old published clients pending separate retirement
+
+#### Scenario: An older docs release is rerun
+- **WHEN** a newer stable GitHub Release has completed
+- **THEN** the older run MUST NOT replace production docs
+- **AND** a newer npm-only publication MUST NOT block retrying deployment of the latest completed stable GitHub Release
 
 ### Requirement: Documentation retains its runtime behavior
 
@@ -34,7 +39,7 @@ Documentation MUST retain Next.js with Fumadocs and a server runtime packaged th
 
 ### Requirement: Previews respect code and binding trust
 
-PR generation MUST run without deployment credentials. Privileged static demo deployment MUST use trusted tooling/configuration and only the generated static payload from the verified originating successful workflow/PR head. It MUST NOT execute PR-controlled scripts, install PR dependencies, or load PR deployment configuration. Cloudflare Preview URLs MUST replace Vercel aliases. Docs runtime previews MUST require trusted or explicitly approved code and isolated non-production bindings/secrets.
+PR generation MUST run without deployment credentials. Privileged static demo deployment MUST use trusted tooling/configuration and only the generated static payload from the verified originating successful workflow/PR head. It MUST NOT execute PR-controlled scripts, install PR dependencies, or load PR deployment configuration. Cloudflare Preview URLs MUST replace Vercel aliases. Docs runtime previews MUST accept same-repository PRs only and use isolated non-production bindings/secrets. PR previews MUST remain separate from persistent staging.
 
 #### Scenario: A fork contributes demo content
 - **WHEN** its unprivileged build produces the selected static artifact
@@ -46,7 +51,7 @@ PR generation MUST run without deployment credentials. Privileged static demo de
 - **THEN** it does not replace that PR's preview
 
 #### Scenario: A runtime preview is requested
-- **WHEN** trusted or explicitly approved docs code is deployed for review
+- **WHEN** same-repository PR docs code is deployed for review
 - **THEN** it has no production secrets or production data bindings
 - **AND** any required storage or service bindings target isolated non-production resources
 

@@ -9,7 +9,7 @@ description: Set up the Redefine workspace, run the local demo site, and customi
 
 ### Work from the repository root
 
-Open the theme repository in your editor and run the commands below from its root directory. The repository uses pnpm `11.20.0` and Node.js 24.x, at least `24.22.0` for the pinned `cf` CLI.
+Open the theme repository in your editor and run the commands below from its root directory. The repository uses pnpm `11.20.0` and Node.js 24.x.
 
 ### Install dependencies
 
@@ -60,30 +60,53 @@ tracked demo settings and theme defaults, with developer mode and CDN disabled.
 Deployments do not rewrite configuration. Their templates, CSS, and JavaScript
 come from the same checkout; theme users retain their CDN options.
 
-`main` is the only long-lived branch, and PRs target `main`. Pushes to `main`
-update `redefine-preview.ohevan.com` and relevant docs changes update
-`redefine-docs.ohevan.com`; merges do not publish npm. The stable demo at
-`redefine.ohevan.com` updates only after successful publication of the latest
-stable `vX.Y.Z` tag. The `dev/` tooling directory remains.
+`main` is the only long-lived branch, and PRs target `main`. Relevant pushes
+update persistent demo and docs staging environments; merges do not publish npm
+or update production. The stable demo at `redefine.ohevan.com` and production
+docs at `redefine-docs.ohevan.com` both build and deploy from the latest stable
+`vX.Y.Z` tag after npm, Aliyun, and GitHub Release publication complete.
+The `dev/` tooling directory remains.
+
+Demo Workers `redefine-demo` and `redefine-demo-preview` retain
+`redefine.ohevan.com` and `redefine-preview.ohevan.com`, respectively.
+Production docs retain Worker `redefine-docs`. Docs staging uses the `staging`
+environment in `docs/wrangler.jsonc` and separate Worker `redefine-docs-staging`,
+with its generated `workers.dev` URL and no new custom domain.
+PR previews remain separate from these two persistent staging environments.
+
+GitHub deployment environments use these exact names and rule types:
+
+| GitHub environment | Rule type | Allowed ref         | Purpose                                       |
+| ------------------ | --------- | ------------------- | --------------------------------------------- |
+| `demo-production`  | Tag       | `v*`                | Stable demo after completed publication       |
+| `docs-production`  | Tag       | `v*`                | Production docs after completed publication   |
+| `demo-staging`     | Branch    | `main`              | Persistent demo staging                       |
+| `docs-staging`     | Branch    | `main`              | Persistent docs staging                       |
+| `demo-pr-preview`  | Branch    | `main`              | PR static artifact via trusted `workflow_run` |
+| `docs-pr-preview`  | Branch    | `refs/pull/*/merge` | Same-repository PR runtime preview            |
+
+Store `CLOUDFLARE_ACCOUNT_ID` and
+`CLOUDFLARE_API_TOKEN` once in repository Actions secrets. Deployment environments
+control branch/tag restrictions and approvals without duplicating credentials.
 
 The demo deploys through Cloudflare Workers Static Assets (not Pages), using
-the pinned `cf` CLI and `dev/site/cloudflare.config.ts`.
+`dev/site/wrangler.jsonc`. Demo and docs both pin Wrangler `4.170.0`.
 PR comments use the Preview URL returned by
 Cloudflare instead of `vercel.app` aliases. Build and deploy jobs remain separate:
 PR builds have no deployment credentials, and deployment receives only generated
-static files, using trusted-branch tooling/configuration without executing PR
-scripts. Platform control files and symlinks are excluded from the static package.
+static files, using trusted tooling/configuration through `workflow_run` on
+`main` without executing PR scripts. Platform control files and symlinks are
+excluded from the static package. Docs runtime PR previews accept only
+same-repository PRs and never deploy fork code.
 
 `node dev/prepare-demo.mjs` packages generated output into ignored
-`dev/site/.cloudflare/static/`. `pnpm --dir dev/site deploy:check` runs
-`cf deploy .cloudflare/static --dry-run` without uploading. The preview mode
-selects the existing `redefine-demo-preview` Worker and preview domain; default
-mode selects `redefine-demo`. PR deployment uses
-`cf previews deploy .cloudflare/static --preview-name pr-N` from trusted source.
+`dev/site/.cloudflare/static/`. `pnpm --dir dev/site deploy:check` checks
+packaging without uploading. `pnpm --dir dev/site deploy:preview` selects
+Worker `redefine-demo-preview` and its preview domain in the `preview`
+environment; `pnpm --dir dev/site deploy` selects `redefine-demo` in the
+default environment.
 Live deployment needs separate approval, with confirmed Worker names and domain
-permissions. Store `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` once in
-repository Actions secrets. Deployment environments control branch/tag
-restrictions and approvals. Do not edit generated `.cloudflare/` or `.wrangler/` state.
+permissions. Do not edit generated `.cloudflare/` or `.wrangler/` state.
 
 ## Build and Reset
 
@@ -95,8 +118,11 @@ adapter `1.20.20`; recheck compatibility when upgrading. Run
 The current build uses the static-assets incremental cache, without R2 or queues.
 Locale proxy, search, and Markdown routes remain unchanged. Proxy support is
 experimental; a passing build is not live acceptance.
-Docs packaging still uses Wrangler: `cf@1.1.0` explicitly rejects OpenNext
-projects. Changing the docs framework to vinext is not part of this migration.
+
+Build docs staging with `pnpm --dir docs build:worker:staging` and deploy it
+with `pnpm --dir docs deploy:staging`. Production deployment uses the default
+environment and `pnpm --dir docs deploy`. Deployment commands require explicit
+authorization. This migration retains the existing docs framework and adapter.
 
 Run these commands from the repository root:
 
@@ -138,6 +164,10 @@ stylesheet renderer.
 Version bumps and Git tag creation remain manual. Before pushing a matching
 version tag, generate and check the bilingual release-note preview:
 
+Local and CI generation use the repository-pinned OpenCode 2 with GPT-6.1 Sol
+(`openai/gpt-6.1-sol#high`). Provider settings still come from `RELEASE_LLM_URL`
+and `RELEASE_LLM_KEY`.
+
 ```bash
 RELEASE_LLM_URL=... RELEASE_LLM_KEY=... pnpm release:notes -- v2.10.0
 pnpm release:notes:check
@@ -147,28 +177,25 @@ The target tag may not exist yet. These commands only write the Git-ignored
 `release-notes.md` at the repository root; they do not publish npm or CDN
 assets and do not create a GitHub Release. Review the output before pushing the
 matching stable version tag. `release.yml` verifies an exact tag/package match,
-builds the theme, checks npm package contents, and builds the demo from that
-tag. Explicit npm and Aliyun publication jobs must succeed before GitHub Release
-creation, stable demo deployment, and closure of issues labeled `ready for release`.
+builds the theme, checks npm package contents, and builds the demo and docs from
+that tag. Explicit npm and Aliyun publication jobs must succeed before GitHub
+Release creation. The completed GitHub Release then enables stable demo and
+production docs deployment and closure of issues labeled `ready for release`.
 If OpenCode is unavailable or its output fails validation, CI uses GitHub
 automatic release notes.
 
-Release runs are serialized. npm latest prevents older npm publication.
-Completed stable GitHub Releases decide demo eligibility and prevent demo
-rollbacks. A newer npm-only publication does not block retrying the latest
-completed release's demo.
-If demo deployment fails after publication, use GitHub's **Re-run failed jobs**
+Release runs are serialized. npm latest only prevents older npm publication.
+The latest completed stable GitHub Release decides demo and docs production
+eligibility and prevents rollbacks. A newer npm-only publication does not block
+retrying deployment of the latest completed release.
+If deployment fails after publication, use GitHub's **Re-run failed jobs**
 so successful publication jobs are not repeated.
 The first tag containing the new workflows activates this flow; older tags
 do not acquire it retroactively.
 
 Before enabling the flow, set npm's trusted-publisher workflow filename to
 `release.yml` and verify the existing Aliyun and Cloudflare repository Actions
-secrets. Allow `main` in `Dev Preview`, stable `v*` tags in `Production`, and only `main` in
-`Docs Production`. Keep the existing `PR Preview` and `Docs Preview` restrictions.
-After the reviewed result is pushed to `main`, set GitHub's default branch to
-`main`, retarget open PRs, and apply branch protections there; delete `dev` only
-after the new flow is verified.
+secrets, then verify the deployment environment restrictions in the table above.
 
 ## Project Layout
 

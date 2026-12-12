@@ -27,7 +27,7 @@ Move the demo and documentation from Vercel to Cloudflare Workers while preservi
 
 ## Impact
 
-- Code changes affect `docs/`, `dev/`, `.github/workflows/`, workspace metadata/lockfile, and theme generation scripts. The approved single-main follow-up makes `release.yml` explicitly orchestrate npm/Aliyun publication and stable demo deployment from version tags, while `main` pushes update preview and docs.
+- Code changes affect `docs/`, `dev/`, `.github/workflows/`, workspace metadata/lockfile, and theme generation scripts. The approved single-main follow-up makes `release.yml` explicitly orchestrate npm/Aliyun publication, GitHub Release creation, then stable demo and production docs deployment from version tags, while relevant `main` pushes update persistent demo/docs staging. Both packages pin Wrangler `4.170.0`; docs retain Next.js `16.4.6` and OpenNext `1.20.20`.
 - Dependencies include compatible OpenNext/Wrangler versions and runtime semver; no API Worker, KV, Cron, API framework, or database is needed.
 - Demo/docs account/zone identifiers, permissions, resource bindings, plan capacity, current dashboard branch connections, and domain routing remain explicit operational prerequisites. No paid-plan requirement exists solely for API polling.
 - The user authorized a separate proposal commit followed by implementation in coherent commits. Live resource creation, deployment, DNS/secret changes, sibling-repository modification, and old-infrastructure teardown remain outside this authorization.

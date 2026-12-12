@@ -19,6 +19,7 @@ Deployment workflows MUST preserve the production demo domain `redefine.ohevan.c
 
 #### Scenario: An older release is rerun
 
-- **WHEN** a newer stable version has already been published
-- **THEN** the older run MUST NOT move npm latest or the stable demo backwards
+- **WHEN** a newer stable version has already completed GitHub Release publication
+- **THEN** the older run MUST NOT move the stable demo backwards
+- **AND** npm latest independently prevents older npm publication
 - **AND** rerunning only failed deployment jobs MUST NOT repeat successful publication jobs

@@ -2,7 +2,7 @@
 
 The root is the published Hexo theme; `dev/site/` is its canonical demo and `docs/` is a private Next.js/Fumadocs workspace. The standalone version API is deprecated, not a migration target. Its live service, VPS scheduler, and sibling `../redefine-version-api` repository remain unchanged pending a replacement release and separately chosen retirement date.
 
-`main` is the sole long-lived branch. `preview-deploy.yml` deploys its preview, and relevant `main` changes deploy docs. `release.yml` validates stable version tags, publishes npm and Aliyun, creates the GitHub Release, then enables stable demo deployment and issue closure. PR previews target `main` and split unprivileged generation from privileged `workflow_run` artifact deployment and commenting.
+`main` is the sole long-lived branch. Relevant pushes deploy persistent demo and docs staging. `release.yml` validates stable version tags, publishes npm and Aliyun, creates the GitHub Release, then enables stable demo and production docs deployment and issue closure. PR previews target `main`; demo previews split unprivileged generation from privileged `workflow_run` artifact deployment and commenting, while docs runtime previews accept same-repository PRs only.
 
 The user authorized proposal and implementation commits and subsequently replaced the API migration with direct theme checks. Make forward commits, not a migration revert. This authorization does not include live rollout or API retirement.
 
@@ -30,13 +30,27 @@ The user authorized proposal and implementation commits and subsequently replace
 | --- | --- | --- | --- |
 | Production demo | root theme + `dev/site/` | generated Hexo static assets | `redefine.ohevan.com` |
 | Branch demo | same source, preview mode | separate preview-target static assets | `redefine-preview.ohevan.com` |
-| Documentation | `docs/` | OpenNext Worker + static assets | `redefine-docs.ohevan.com` |
+| Production documentation | `docs/` at the release tag | OpenNext Worker + static assets | `redefine-docs.ohevan.com` |
+| Documentation staging | `docs/` on `main` | separate OpenNext Worker + static assets | generated `workers.dev` URL |
 
-Use repository-managed configuration and package scripts, not a combined Next.js application or dashboard-only build definition. The demo uses `cf` and `cloudflare.config.ts`. Docs retain their OpenNext/Wrangler packaging: installed `cf@1.1.0` explicitly rejects OpenNext projects during `cf migrate --dry-run`; migrating to vinext is outside scope and requires a separate decision. Worker names and account/resource IDs must be confirmed before live use, not invented in the proposal.
+Use repository-managed configuration and package scripts, not a combined Next.js application or dashboard-only build definition. Both demo and docs pin Wrangler `4.170.0`, with `dev/site/wrangler.jsonc` and `docs/wrangler.jsonc`. Keep Next.js and eslint-config-next `16.4.6` and OpenNext `1.20.20`; no framework replacement is part of this migration. The repository baseline is Node.js 24.x and pnpm `11.20.0`.
 
-The demo continues root install/build/link/generate with developer mode and CDN disabled through theme defaults and minimal demo overrides. Local `pnpm dev` applies `_config.dev.yml`; deployment never rewrites tracked configuration. Both demos serve templates and assets from the same checkout. Serve generated multipage HTML, directory indexes, assets, and custom 404 through Workers Static Assets, without an SPA fallback or unnecessary application Worker. `cf deploy .cloudflare/static` uses the trusted configuration, with `--mode preview` selecting the existing branch-preview Worker/domain; PR previews use `cf previews deploy .cloudflare/static --preview-name pr-N`.
+The demo continues root install/build/link/generate with developer mode and CDN disabled through theme defaults and minimal demo overrides. Local `pnpm dev` applies `_config.dev.yml`; deployment never rewrites tracked configuration. Both demos serve templates and assets from the same checkout. Serve generated multipage HTML, directory indexes, assets, and custom 404 through Workers Static Assets, without an SPA fallback or unnecessary application Worker. Demo `deploy` and `deploy:preview` wrappers select the default and `preview` environments respectively; `deploy:check` checks packaging without uploading.
 
-Stable releases require an exact `vX.Y.Z` tag matching `package.json`. Explicit npm and Aliyun jobs must succeed before GitHub Release creation, stable deployment, and ready-for-release issue closure. Release runs are serialized. Refuse npm publication below npm latest. Immediately before stable deployment, require the candidate's completed stable GitHub Release to exist and no newer completed stable release. GitHub Release creation proves both publishers succeeded; a newer npm-only publication does not block retrying the latest completed release's demo. Rerun failed jobs to retry deployment without repeating successful publishing jobs. Manual version bumps/tags remain; merging to `main` never publishes npm.
+Stable releases require an exact `vX.Y.Z` tag matching `package.json`. Explicit npm and Aliyun jobs must succeed before GitHub Release creation. That completed release enables stable demo and production docs deployment from the same tag, plus ready-for-release issue closure. Release runs are serialized. Refuse npm publication below npm latest. Immediately before either production deployment, require the candidate's completed stable GitHub Release to exist and no newer completed stable release. GitHub Release creation proves both publishers succeeded; a newer npm-only publication does not block retrying the latest completed release's deployment. Rerun failed jobs to retry deployment without repeating successful publishing jobs. Manual version bumps/tags remain; merging to `main` never publishes npm or updates production.
+
+Production Workers remain `redefine-demo` and `redefine-docs`; demo staging remains `redefine-demo-preview`, preserving all three custom domains. Docs staging uses `staging` in `docs/wrangler.jsonc`, Worker `redefine-docs-staging`, and its generated `workers.dev` URL, without a new custom domain. PR previews remain separate from persistent staging.
+
+| GitHub environment | Rule type | Allowed ref |
+| --- | --- | --- |
+| `demo-production` | Tag | `v*` |
+| `docs-production` | Tag | `v*` |
+| `demo-staging` | Branch | `main` |
+| `docs-staging` | Branch | `main` |
+| `demo-pr-preview` | Branch | `main` |
+| `docs-pr-preview` | Branch | `refs/pull/*/merge` |
+
+Credentials remain once in repository Actions secrets. Environments control branch/tag rules and approvals, without duplicate secrets.
 
 ### 2. Keep the docs runtime and use the smallest supported OpenNext setup
 
@@ -50,11 +64,11 @@ For current build-time SSG without revalidation, prefer OpenNext's read-only Wor
 
 ### 3. Use current Workers Previews, not aliased production versions
 
-Use Workers **Previews** for PRs. The demo's pinned `cf` CLI returns `preview_urls`; docs retain the supported Wrangler preview command while the OpenNext limitation remains unresolved. Capture returned URLs for comments rather than synthesizing `workers.dev` names. Do not retain `vercel.app` aliases or use version aliases as branch isolation: Version URLs run against the uploaded version's production resources.
+Use Workers **Previews** for PRs through the pinned Wrangler tooling in both packages. Capture returned URLs for comments rather than synthesizing `workers.dev` names. Do not retain `vercel.app` aliases or use version aliases as branch isolation: Version URLs run against the uploaded version's production resources.
 
 Use named PR Previews for the static demo and retain the separate branch-demo custom host described above. No Pages project is introduced. Pin the supported CLI and verify static-only artifact packaging in offline checks; do not prescribe an unverified flag sequence here.
 
-Previews are not a blanket sandbox for secrets: any storage needs explicit separate resources and service bindings target deployed Workers. Docs runtime previews are limited to trusted or explicitly approved code with isolated bindings and no production secrets. Check OpenNext self-reference behavior before enabling them; if the adapter needs a deployed self-reference, use an isolated non-production Worker environment rather than pointing at production.
+Previews are not a blanket sandbox for secrets: any storage needs explicit separate resources and service bindings target deployed Workers. Docs runtime previews are limited to same-repository PRs with isolated bindings and no production secrets. Check OpenNext self-reference behavior before enabling them; if the adapter needs a deployed self-reference, use an isolated non-production Worker environment rather than pointing at production.
 
 ### 4. Preserve the GitHub Actions trust boundary
 
@@ -110,7 +124,7 @@ Update contributor guidance in English and Chinese and applicable `AGENTS.md` fi
 
 ### Checks before any rollout
 
-- Demo: run root `pnpm check`; verify both demos' built/local assets, and multipage/404 artifact packaging with `cf` dry runs without live deployment.
+- Demo: run root `pnpm check`; verify both demos' built/local assets, and multipage/404 artifact packaging with Wrangler dry runs without live deployment.
 - Docs: run `pnpm --dir docs check`, OpenNext production build, and deployment dry-run/bundle-size checks. These prove source/build compatibility, not live locale/search/image behavior.
 - Theme checks: controlled request/timer tests for semantic comparison, independent npm failure, disabled CDN, selected provider/installed version paths, custom rendered URL parity, missing/unknown outcomes, and deadline cancellation without retries. Run theme build and generation checks without live CDN verification.
 - CI: check workflow structure and exercise artifact/provenance packaging at the trust boundary; reject PR-supplied executable config and stale artifacts. Test stable tag/version and stale publication/deployment decisions with controlled metadata.
@@ -124,7 +138,7 @@ Keep previous demo/docs Vercel deployments recoverable during an agreed observat
 
 ## Open Questions
 
-- Which Cloudflare account/zone, demo/docs Worker names, token scope, plan, and isolated preview resources are approved? Current docs packaging uses read-only static cache without R2.
+- Which Cloudflare account/zone, token scope, plan, and isolated preview resources are approved? Worker names are specified above; current docs packaging uses read-only static cache without R2.
 - What docs Vercel dashboard branch/Git connections exist today, and when may they be disabled? What approval/environment gates should activate the replacement workflows?
 - Can the selected OpenNext/Wrangler combination serve this docs app's proxy, social images, tokenizer, and preview self-reference without behavior changes? Exact dependency pins are resolved during implementation.
 - What approved asset replaces the Blob URL, or may that example be removed?
@@ -141,4 +155,3 @@ Official documentation consulted on 2026-12-08; implementation must recheck vers
 - [Version URLs](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/) (the former `/workers/configuration/previews/` URL now documents this distinct feature).
 - [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
 - [npm registry API](https://github.com/npm/registry/blob/main/docs/REGISTRY-API.md) and [node-semver](https://github.com/npm/node-semver).
-- [cf projects](https://developers.cloudflare.com/cf/projects/), [programmatic configuration](https://developers.cloudflare.com/cf/projects/cloudflare-config/), and [Wrangler migration](https://developers.cloudflare.com/cf/wrangler/migrate/) rechecked on 2026-12-12.
