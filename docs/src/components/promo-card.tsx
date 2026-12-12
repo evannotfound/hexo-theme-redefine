@@ -1,22 +1,20 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { ArrowUpRight, ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
+import { useHydrated } from "../lib/use-hydrated";
 
 export function PromoCard() {
 	const [isHovered, setIsHovered] = useState(false);
-	const [isExpanded, setIsExpanded] = useState(true);
-
-	useEffect(() => {
-		const collapsed = localStorage.getItem("promoCollapsed");
-		if (collapsed) setIsExpanded(false);
-	}, []);
+	const hydrated = useHydrated();
+	const [expanded, setExpanded] = useState<boolean>();
+	const isExpanded = expanded ?? (!hydrated || !localStorage.getItem("promoCollapsed"));
 
 	const toggleExpanded = (e: React.MouseEvent) => {
 		e.preventDefault();
 		const newState = !isExpanded;
-		setIsExpanded(newState);
+		setExpanded(newState);
 		localStorage.setItem("promoCollapsed", newState ? "" : "true");
 	};
 

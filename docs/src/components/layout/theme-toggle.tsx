@@ -2,8 +2,9 @@
 import { cva } from 'class-variance-authority';
 import { Airplay, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { ComponentProps, useEffect, useState } from 'react';
+import { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
+import { useHydrated } from '../../lib/use-hydrated';
 
 const itemVariants = cva('size-6.5 rounded-full p-1.5 text-fd-muted-foreground', {
   variants: {
@@ -24,11 +25,7 @@ export function ThemeToggle({
   mode?: 'light-dark' | 'light-dark-system';
 }) {
   const { setTheme, theme, resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useHydrated();
 
   const container = cn('inline-flex items-center rounded-full border p-1', className);
 

@@ -14,6 +14,7 @@ import {
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'fumadocs-core/link';
 import { cn } from '../../../../lib/cn';
+import { useHydrated } from '../../../../lib/use-hydrated';
 import { useI18n } from 'fumadocs-ui/contexts/i18n';
 import { useTreeContext, useTreePath } from 'fumadocs-ui/contexts/tree';
 import type * as PageTree from 'fumadocs-core/page-tree';
@@ -209,12 +210,8 @@ export function PageLastUpdate({
   ...props
 }: Omit<ComponentProps<'p'>, 'children'> & { date: Date }) {
   const { text } = useI18n();
-  const [date, setDate] = useState('');
-
-  useEffect(() => {
-    // to the timezone of client
-    setDate(value.toLocaleDateString());
-  }, [value]);
+  const hydrated = useHydrated();
+  const date = hydrated ? value.toLocaleDateString() : '';
 
   return (
     <p {...props} className={cn('text-sm text-fd-muted-foreground', props.className)}>

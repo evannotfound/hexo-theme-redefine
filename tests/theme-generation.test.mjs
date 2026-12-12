@@ -114,6 +114,7 @@ test("theme build and generation configurations", async (t) => {
       '<meta name="twitter:image" content="https://redefine.ohevan.com/images/redefine-og.webp">',
     ]);
     [home, post].forEach((output) => {
+      includes(output, ['href="/css/build/theme.css"', 'src="/js/build/main.js"']);
       assert.equal(output.split('id="swup"').length, 2);
       assert.equal(output.split('id="page-content"').length, 2);
       assert.equal(output.split('id="main-content"').length, 2);
@@ -124,6 +125,7 @@ test("theme build and generation configurations", async (t) => {
     assert.ok(!home.includes("odometer"));
     assert.ok(!home.includes("esm.sh"));
     assert.ok(outputExists("css/build/theme.css"));
+    assert.ok(outputExists("js/build/main.js"));
     assert.ok(!outputExists("css/build/plugins/odometer.css"));
   });
 

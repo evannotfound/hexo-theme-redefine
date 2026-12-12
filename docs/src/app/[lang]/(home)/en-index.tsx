@@ -578,7 +578,7 @@ export default function EnIndex() {
                 </Feature>
 
                 <Feature index={9} large>
-                  <h3>And there's more</h3>
+                  <h3>And there&apos;s more</h3>
                   <p className="mr-6">
                     SEO / RSS Feed / APlayer / PJAX / Article Cover Images /
                     Font Awesome 6.2.1 Pro...
