@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import {
   buildDevelopmentJavaScript,
-  buildStyles,
+  buildAssets,
   generateSite,
   outputExists,
   readOutput,
@@ -48,7 +48,7 @@ test("theme templates use native Tailwind scales for fixed values", () => {
 });
 
 test("theme build and generation configurations", async (t) => {
-  buildStyles();
+  buildAssets();
 
   await t.test("CSS build produces the theme stylesheet", () => {
     const cssPath = path.join(ROOT, "source", "css", "build", "theme.css");

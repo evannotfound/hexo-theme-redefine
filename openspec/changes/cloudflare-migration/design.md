@@ -2,7 +2,7 @@
 
 The root is the published Hexo theme; `dev/site/` is its canonical demo and `docs/` is a private Next.js/Fumadocs workspace. The standalone version API is deprecated, not a migration target. Its live service, VPS scheduler, and sibling `../redefine-version-api` repository remain unchanged pending a replacement release and separately chosen retirement date.
 
-`main` is the sole long-lived branch. `dev-deploy.yml` deploys its preview, and relevant `main` changes deploy docs. `release.yml` validates stable version tags, publishes npm and Aliyun, creates the GitHub Release, then enables stable demo deployment and issue closure. PR previews target `main` and split unprivileged generation from privileged `workflow_run` artifact deployment and commenting.
+`main` is the sole long-lived branch. `preview-deploy.yml` deploys its preview, and relevant `main` changes deploy docs. `release.yml` validates stable version tags, publishes npm and Aliyun, creates the GitHub Release, then enables stable demo deployment and issue closure. PR previews target `main` and split unprivileged generation from privileged `workflow_run` artifact deployment and commenting.
 
 The user authorized proposal and implementation commits and subsequently replaced the API migration with direct theme checks. Make forward commits, not a migration revert. This authorization does not include live rollout or API retirement.
 

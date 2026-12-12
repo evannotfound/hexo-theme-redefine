@@ -59,9 +59,9 @@ package-specific command says otherwise.
 
 - Install: `pnpm install --frozen-lockfile`.
 - Theme source or configuration: `pnpm build` creates all production assets.
-- Theme tests: `pnpm test` uses Node's built-in test runner, builds CSS, tests
-  Hexo helpers, and generates the canonical demo site with default and optional
-  feature configurations.
+- Theme tests: `pnpm test` uses Node's built-in test runner, builds production
+  assets, tests Hexo helpers, and generates the canonical demo site with default
+  and optional feature configurations.
 - Theme validation: `pnpm check` runs the tests and production build.
 - Generated theme and demo output: `pnpm clean` removes all generated theme
   assets and demo state.

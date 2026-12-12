@@ -24,8 +24,8 @@ const run = (command, args, cwd) => {
   }
 };
 
-export const buildStyles = () =>
-  run(process.execPath, [path.join(ROOT, "dev", "build-css.mjs")], ROOT);
+export const buildAssets = () =>
+  run(process.execPath, [path.join(ROOT, "dev", "build.mjs")], ROOT);
 export const buildDevelopmentJavaScript = () =>
   run(process.execPath, [path.join(ROOT, "dev", "build-js.mjs")], ROOT);
 
