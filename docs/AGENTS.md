@@ -158,6 +158,12 @@ docs-package implementation details.
 - PRs target `main`; relevant pushes deploy the named `Staging` Preview under
   Worker `redefine-docs`, using its generated Preview URL. Do not use a
   separate Wrangler environment or staging Worker.
+  The top-level production custom-domain route has `previews_enabled: true`.
+  After an initial Worker deployment and domain attachment, native Preview hosts
+  are `staging.redefine-docs.ohevan.com` and `pr-N.redefine-docs.ohevan.com`.
+  Authorize migration bootstrap and domain attachment separately; normal
+  production updates follow stable release tags.
+  Existing `workers.dev` Preview URLs remain usable.
 - `docs-production` deploys the latest successfully published stable `vX.Y.Z`
   tag after npm, Aliyun, and GitHub Release publication complete. It retains
   Worker `redefine-docs` and `redefine-docs.ohevan.com`. The latest completed

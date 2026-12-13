@@ -109,7 +109,14 @@ environments control restrictions and approvals without duplicating secrets:
 | `demo-pr-preview` | Branch | `main` | Static PR artifact via trusted `workflow_run` |
 | `docs-pr-preview` | Branch | `refs/pull/*/merge` | Same-repository PR runtime preview |
 
-Staging and PR Previews use generated URLs, with no custom Preview domain.
+Existing top-level custom-domain routes set `previews_enabled: true`, retaining
+the default `enabled: true` for a future authorized production release.
+After domain attachment, native Preview URLs are `staging.redefine.ohevan.com`
+and `staging.redefine-docs.ohevan.com`, with `pr-N` under each same base domain.
+Attachment requires an initial Worker deployment. Migration bootstrap and domain
+setup need explicit authorization; bootstrap uses the approved released version,
+and subsequent production updates follow stable release tags. Existing `workers.dev`
+Preview URLs remain usable; routes stay outside the `previews` block.
 Existing standalone staging Workers remain untouched until replacements pass
 live acceptance.
 

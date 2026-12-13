@@ -9,7 +9,7 @@
     "not_found_handling": "404-page"
   },
   "routes": [
-    { "pattern": "redefine.ohevan.com", "custom_domain": true }
+    { "pattern": "redefine.ohevan.com", "custom_domain": true, "previews_enabled": true }
   ],
   "previews": {}
 }

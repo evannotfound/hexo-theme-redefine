@@ -163,8 +163,15 @@ commit `source/css/build/` or `source/js/build/`; CI rejects them.
   `.preview_urls[0]` in the `type: "preview"` NDJSON record written to
   `WRANGLER_OUTPUT_FILE_PATH`, rather than console stdout.
   Keep assets at the top level and Preview-specific bindings in `previews`;
-  production routes must not enter Preview configuration. Do not invent
-  Preview custom routing or remove old staging resources before acceptance.
+  production routes must not enter Preview configuration. Existing top-level
+  custom-domain routes enable native Preview hosts with `previews_enabled: true`
+  and retain production's default `enabled: true`. Once attached, they provide
+  `staging.redefine.ohevan.com`, `staging.redefine-docs.ohevan.com`, and `pr-N`
+  hosts under each base domain. Domain attachment requires an initial Worker
+  deployment. Authorize migration bootstrap and domain attachment separately;
+  use the approved released version for bootstrap and stable tags for updates.
+  Existing `workers.dev` Preview URLs remain usable. Do not remove old staging
+  resources before acceptance.
 - Use Conventional Commits. Before writing a commit message, silently review
   the complete staged diff and identify its dominant purpose, affected logical
   component, behavior before and after, and significant supporting work.
