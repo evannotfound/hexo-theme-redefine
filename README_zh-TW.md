@@ -121,7 +121,7 @@ $ pnpm update hexo-theme-redefine --latest
 
 如果你覺得這個項目還不錯，歡迎給我買杯咖啡，給 CDN 續命續久一點，感謝
 
-所有贊助者名單：[贊助者名單](https://github.com/EvanNotFound/hexo-theme-redefine/blob/dev/DONATION.md)
+所有贊助者名單：[贊助者名單](https://github.com/EvanNotFound/hexo-theme-redefine/blob/main/DONATION.md)
 
 🎉 **ChatGPT Plus 会员，每月仅需 23.9 元！省下官网 20 美元/月**\
 👉 [立即体验 GPT Plus 共享站](https://www.gptplus.ca/home)

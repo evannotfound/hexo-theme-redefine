@@ -120,9 +120,9 @@ Also, if you are using [Typora](https://typora.io/), check out [Typora Theme Red
 
 Thanks to all the people who have donated to me. Your support is my greatest motivation.
 
-If you like this theme, please give a star. You can also support me by [donating](https://github.com/EvanNotFound/hexo-theme-redefine/blob/dev/DONATION.md).
+If you like this theme, please give a star. You can also support me by [donating](https://github.com/EvanNotFound/hexo-theme-redefine/blob/main/DONATION.md).
 
-This is the list of all the people who have donated to me: [Donation List](https://github.com/EvanNotFound/hexo-theme-redefine/blob/dev/DONATION.md)
+This is the list of all the people who have donated to me: [Donation List](https://github.com/EvanNotFound/hexo-theme-redefine/blob/main/DONATION.md)
 
 🎉 **ChatGPT Plus 会员，每月仅需 23.9 元！省下官网 20 美元/月**\
 👉 [立即体验 GPT Plus 共享站](https://www.gptplus.ca/home)

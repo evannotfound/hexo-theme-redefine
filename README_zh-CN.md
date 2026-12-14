@@ -118,9 +118,9 @@ $ pnpm update hexo-theme-redefine --latest
 
 非常感谢所有赞助者的支持，你们的支持是我维护这个项目的动力。
 
-如果你觉得这个项目还不错，欢迎给我[买杯咖啡](https://github.com/EvanNotFound/hexo-theme-redefine/blob/dev/DONATION.md)，让我更有动力维护这个项目。
+如果你觉得这个项目还不错，欢迎给我[买杯咖啡](https://github.com/EvanNotFound/hexo-theme-redefine/blob/main/DONATION.md)，让我更有动力维护这个项目。
 
-所有赞助者名单：[赞助者名单](https://github.com/EvanNotFound/hexo-theme-redefine/blob/dev/DONATION.md)
+所有赞助者名单：[赞助者名单](https://github.com/EvanNotFound/hexo-theme-redefine/blob/main/DONATION.md)
 
 🎉 **ChatGPT Plus 会员，每月仅需 23.9 元！省下官网 20 美元/月**\
 👉 [立即体验 GPT Plus 共享站](https://www.gptplus.ca/home)
