@@ -1,0 +1,27 @@
+name: Build demo
+description: Generate and upload the canonical static demo.
+inputs:
+  build-assets:
+    description: Build theme assets unless the caller already ran pnpm check.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - if: inputs.build-assets == 'true'
+      shell: bash
+      run: pnpm build
+    - name: Reset generated demo state
+      shell: bash
+      run: |
+        node --input-type=module -e 'import { cleanSite } from "./dev/clean.mjs"; cleanSite();'
+        rm -f dev/site/_multiconfig.yml
+    - shell: bash
+      run: node dev/link-theme.mjs
+    - shell: bash
+      run: pnpm --dir dev/site exec hexo generate
+    - uses: actions/upload-artifact@v4
+      with:
+        name: demo-static
+        path: dev/site/public/
+        if-no-files-found: error
+        retention-days: 7

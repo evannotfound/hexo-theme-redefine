@@ -26,19 +26,4 @@ jobs:
           runtime: node@24
           cache: true
 
-      - name: Build Theme Assets
-        run: pnpm build
-
-      - name: Link Local Theme
-        run: node dev/link-theme.mjs
-
-      - name: Build Hexo Site
-        run: pnpm --dir dev/site exec hexo generate
-
-      - name: Upload Static Demo Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: demo-static
-          path: dev/site/public/
-          if-no-files-found: error
-          retention-days: 7
+      - uses: ./.github/actions/build-demo

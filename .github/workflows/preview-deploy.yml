@@ -22,14 +22,7 @@ jobs:
         with:
           runtime: node@24
           cache: true
-      - run: pnpm build
-      - run: node dev/link-theme.mjs
-      - run: pnpm --dir dev/site exec hexo generate
-      - uses: actions/upload-artifact@v4
-        with:
-          name: demo-static
-          path: dev/site/public/
-          if-no-files-found: error
+      - uses: ./.github/actions/build-demo
 
   deploy:
     needs: build

@@ -1,0 +1,18 @@
+name: Build docs
+description: Check, bundle, validate and upload the docs Worker.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: pnpm --dir docs check
+    - shell: bash
+      run: pnpm --dir docs build:worker
+    - shell: bash
+      run: pnpm --dir docs deploy:check
+    - uses: actions/upload-artifact@v4
+      with:
+        name: docs-worker
+        path: docs/.open-next/
+        include-hidden-files: true
+        if-no-files-found: error
+        retention-days: 7
