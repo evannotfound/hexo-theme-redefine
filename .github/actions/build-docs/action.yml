@@ -9,7 +9,7 @@ runs:
       run: pnpm --dir docs build:worker
     - shell: bash
       run: pnpm --dir docs deploy:check
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       with:
         name: docs-worker
         path: docs/.open-next/

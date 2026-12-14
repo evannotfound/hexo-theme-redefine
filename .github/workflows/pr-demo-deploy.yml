@@ -52,15 +52,15 @@ jobs:
 
       - name: Checkout trusted deployment source
         if: steps.pr.outputs.number != ''
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
 
       - name: Set up pnpm and Node.js
         if: steps.pr.outputs.number != ''
-        uses: pnpm/setup@v2
+        uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@26
           install: false
 
       - name: Install trusted deployment tooling
@@ -69,7 +69,7 @@ jobs:
 
       - name: Download static artifact from this run
         if: steps.pr.outputs.number != ''
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: demo-static
           path: ${{ runner.temp }}/demo-static

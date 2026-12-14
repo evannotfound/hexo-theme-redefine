@@ -38,7 +38,7 @@ jobs:
       demo: ${{ steps.services.outputs.demo }}
       docs: ${{ steps.services.outputs.docs }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Select affected services
@@ -62,10 +62,10 @@ jobs:
     if: needs.changes.outputs.demo == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/setup@v2
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@26
           cache: true
       - uses: ./.github/actions/build-demo
 
@@ -80,7 +80,7 @@ jobs:
       name: demo-staging
       url: ${{ steps.deploy.outputs.url }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
       - name: Check newer changes under deployment lock
@@ -88,14 +88,14 @@ jobs:
         run: |
           git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           bash .github/scripts/staging-paths.sh "$GITHUB_SHA" origin/main >> "$GITHUB_OUTPUT"
-      - uses: pnpm/setup@v2
+      - uses: pnpm/setup@v3
         if: steps.newer.outputs.demo == 'false'
         with:
-          runtime: node@24
+          runtime: node@26
           install: false
       - if: steps.newer.outputs.demo == 'false'
         run: pnpm install --filter redefine-demo-site --frozen-lockfile --ignore-scripts
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.newer.outputs.demo == 'false'
         with:
           name: demo-static
@@ -120,12 +120,12 @@ jobs:
     if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: pnpm/setup@v2
+      - uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@26
           cache: true
       - uses: ./.github/actions/build-docs
 
@@ -140,7 +140,7 @@ jobs:
       name: docs-staging
       url: ${{ steps.deploy.outputs.url }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
       - name: Check newer changes under deployment lock
@@ -148,14 +148,14 @@ jobs:
         run: |
           git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           bash .github/scripts/staging-paths.sh "$GITHUB_SHA" origin/main >> "$GITHUB_OUTPUT"
-      - uses: pnpm/setup@v2
+      - uses: pnpm/setup@v3
         if: steps.newer.outputs.docs == 'false'
         with:
-          runtime: node@24
+          runtime: node@26
           install: false
       - if: steps.newer.outputs.docs == 'false'
         run: pnpm install --filter redefine-docs --frozen-lockfile --ignore-scripts
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.newer.outputs.docs == 'false'
         with:
           name: docs-worker

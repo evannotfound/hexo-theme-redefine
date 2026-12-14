@@ -19,14 +19,14 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up pnpm and Node.js
-        uses: pnpm/setup@v2
+        uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@26
           cache: true
 
       - name: Verify release version
@@ -77,13 +77,13 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
-      - uses: pnpm/setup@v2
+      - uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@26
           cache: true
       - uses: ./.github/actions/build-docs
 
@@ -94,10 +94,10 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/setup@v2
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@26
           cache: true
       - name: Refuse stale npm publication
         env:
@@ -117,23 +117,33 @@ jobs:
     needs: [check, docs]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/setup@v2
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@26
           cache: true
       - run: pnpm build
       - name: Setup Aliyun OSS
-        uses: manyuanrong/setup-ossutil@master
-        with:
-          endpoint: ${{ secrets.ALI_ENDPOINT }}
-          access-key-id: ${{ secrets.ALI_ACCESSKEYID }}
-          access-key-secret: ${{ secrets.ALI_ACCESSKEYSECRET }}
+        run: |
+          curl -fsSL https://gosspublic.alicdn.com/ossutil/1.7.19/ossutil-v1.7.19-linux-amd64.zip -o "$RUNNER_TEMP/ossutil.zip"
+          echo "dcc512e4a893e16bbee63bc769339d8e56b21744fd83c8212a9d8baf28767343  $RUNNER_TEMP/ossutil.zip" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/ossutil.zip" -d "$RUNNER_TEMP/ossutil"
+          mv "$RUNNER_TEMP/ossutil/ossutil-v1.7.19-linux-amd64/ossutil64" "$RUNNER_TEMP/ossutil/ossutil"
+          chmod +x "$RUNNER_TEMP/ossutil/ossutil"
+          echo "$RUNNER_TEMP/ossutil" >> "$GITHUB_PATH"
+      - name: Configure Aliyun OSS
+        env:
+          ALI_ENDPOINT: ${{ secrets.ALI_ENDPOINT }}
+          ALI_ACCESSKEYID: ${{ secrets.ALI_ACCESSKEYID }}
+          ALI_ACCESSKEYSECRET: ${{ secrets.ALI_ACCESSKEYSECRET }}
+        run: |
+          umask 077
+          ossutil config -e "$ALI_ENDPOINT" -i "$ALI_ACCESSKEYID" -k "$ALI_ACCESSKEYSECRET" -L CH -c "$RUNNER_TEMP/ossutilconfig"
       - name: Upload tagged assets
         env:
           RELEASE_VERSION: ${{ needs.check.outputs.version }}
           ALI_BUCKET: ${{ secrets.ALI_BUCKET }}
-        run: ossutil cp -r source/ "oss://$ALI_BUCKET/projects/hexo-theme-redefine@$RELEASE_VERSION/source/"
+        run: ossutil cp -r source/ "oss://$ALI_BUCKET/projects/hexo-theme-redefine@$RELEASE_VERSION/source/" -c "$RUNNER_TEMP/ossutilconfig"
 
   notes:
     needs: check
@@ -145,7 +155,7 @@ jobs:
       available: ${{ steps.result.outputs.available }}
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -154,9 +164,9 @@ jobs:
         id: node
         continue-on-error: true
         timeout-minutes: 5
-        uses: pnpm/setup@v2
+        uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@26
           cache: true
 
       - name: Generate release notes
@@ -178,7 +188,7 @@ jobs:
         id: upload
         if: steps.generate.outcome == 'success'
         continue-on-error: true
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: opencode-release-notes
           path: release-notes.md
@@ -207,7 +217,7 @@ jobs:
       contents: write
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -216,7 +226,7 @@ jobs:
         id: notes-download
         if: needs.notes.outputs.available == 'true'
         continue-on-error: true
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           name: opencode-release-notes
           path: .
@@ -255,10 +265,10 @@ jobs:
       name: demo-production
       url: https://redefine.ohevan.com
     steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/setup@v2
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@26
           install: false
       - run: pnpm install --filter . --filter redefine-demo-site --frozen-lockfile --ignore-scripts
       - name: Require latest published stable release
@@ -275,7 +285,7 @@ jobs:
             const current = isLatestRelease(process.env.RELEASE_VERSION, releases);
             core.setOutput("current", String(current));
             if (!current) core.notice("This is not the latest completed stable release; skip stable deployment.");
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.latest.outputs.current == 'true'
         with:
           name: demo-static
@@ -296,12 +306,12 @@ jobs:
       name: docs-production
       url: https://redefine-docs.ohevan.com
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
-      - uses: pnpm/setup@v2
+      - uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@26
           install: false
       - run: pnpm install --filter . --filter redefine-docs --frozen-lockfile --ignore-scripts
       - name: Require latest published stable release
@@ -318,7 +328,7 @@ jobs:
             const current = isLatestRelease(process.env.RELEASE_VERSION, releases);
             core.setOutput("current", String(current));
             if (!current) core.notice("This is not the latest completed stable release; skip docs deployment.");
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.latest.outputs.current == 'true'
         with:
           name: docs-worker

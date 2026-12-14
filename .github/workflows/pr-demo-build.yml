@@ -33,12 +33,12 @@ jobs:
 
     steps:
       - name: Checkout Theme Repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up pnpm and Node.js
-        uses: pnpm/setup@v2
+        uses: pnpm/setup@v3
         with:
-          runtime: node@24
+          runtime: node@26
           cache: true
 
       - uses: ./.github/actions/build-demo

@@ -19,7 +19,7 @@ runs:
       run: node dev/link-theme.mjs
     - shell: bash
       run: pnpm --dir dev/site exec hexo generate
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v7
       with:
         name: demo-static
         path: dev/site/public/
