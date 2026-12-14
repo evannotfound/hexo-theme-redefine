@@ -1,170 +1,36 @@
 ---
-title: JavaScript Development Guide
-description: How Redefine runs JavaScript in Swup single-page mode and the best practices for organizing theme scripts.
+title: Development Notes
+description: Handle page changes, expose theme settings to browser scripts, and choose colors that work in both modes.
 ---
 
-## Runtime Model (Swup Single-Page Mode)
+## A button works on refresh but stops working after navigation
 
-Redefine supports Swup single-page mode via `theme.global.single_page: true`. When enabled:
+With `global.single_page` enabled, Swup replaces the content inside `#swup` on internal navigation. When you return to the page, the button is a new element and `DOMContentLoaded` won't fire again.
 
-- Clicking internal links does not reload the page.
-- Swup replaces HTML inside the container (Redefine uses `#swup`).
-- Because there is no full reload, `DOMContentLoaded` runs only once.
-- After each navigation, your JS must run again in the Swup lifecycle.
+Choose where to initialize the listener in `source/js/main.js` based on what it attaches to.
 
-Redefine handles this directly in `source/js/main.js`:
+- **An element on the current page.** Call the initializer from `initPage()` with `pageSignal`. It runs on first load and on every `page:view`, so it can find the new element and bind the listener. See the scroll button in `source/js/layouts/homeBanner.js`.
+- **A delegated listener on `document`.** Register it once in `initGlobalsOnce()` with `appSignal`. The same document survives navigation. See the category toggle in `source/js/layouts/categoryList.js`.
 
-- On the initial `DOMContentLoaded`, it initializes global handlers and the current page.
-- On Swup `page:view`, it initializes the new page.
-- Before Swup replaces content, it cancels work scoped to the old page.
-- On `visit:start`, it updates navigation state for the theme UI.
+Before Swup replaces the page, `abortPageScope()` removes listeners registered with `{ signal: pageSignal }`. Clear timers and disconnect observers in an `abort` callback, as shown for `ResizeObserver` in `source/js/layouts/toc.js`.
 
-## Where to Put JavaScript
+Test a direct page load, then navigate away and back using internal links. Each click should trigger the action exactly once.
 
-Redefine has two kinds of JavaScript:
+## Which settings reach the browser?
 
-### Browser JS (runtime in the browser)
+Browser scripts can read only the settings that `export_config()` in `scripts/config-export.js` writes to `window.config` and `window.theme`. For example, the helper exports the entire `navbar` section, so `main.js` can check `theme.navbar?.search?.enable`.
 
-From the repository root, source files live in:
+Define new defaults in the root `_config.yml`. If a browser module needs a setting, check whether its section is already exported. Keep secrets out of these exports because they appear in the generated HTML.
 
-- `source/js/**`
+## Colors in light and dark mode
 
-`pnpm dev` watches browser JavaScript with esbuild and creates
-`dev/site/themes/redefine/` as local link state. The browser loads the
-unminified development bundle from `source/js/build/dev/`; refresh the page
-manually after JavaScript changes. Do not edit files through the generated link
-or build directories.
+`styles/base/variables.css` defines two values for each theme color. For example, `--rd-gray-1000` is dark gray in light mode and light gray in dark mode. Use `text-rd-gray-1000` in a template to pick up both values automatically.
 
-Do not edit:
+| Use                          | Template class             | CSS variable          |
+| ---------------------------- | -------------------------- | --------------------- |
+| Page background              | `bg-rd-background-100`     | `--rd-background-100` |
+| Headings and body text       | `text-rd-gray-1000`        | `--rd-gray-1000`      |
+| Secondary text such as dates | `text-rd-gray-900`         | `--rd-gray-900`       |
+| Borders and dividers         | `border-rd-gray-alpha-400` | `--rd-gray-alpha-400` |
 
-- `source/js/build/**` (generated, ignored output)
-
-Checked-in runtime assets live under `source/assets/**`.
-
-Common folders:
-
-- `source/js/main.js`: main entry, best place to hook your feature.
-- `source/js/layouts/`: page/layout features (TOC, navbar, home banner).
-- `source/js/tools/`: small tools (search, image viewer).
-- `source/js/plugins/`: optional integrations (mermaid, typed).
-
-### Hexo Scripts (build time, Node)
-
-Source files live in:
-
-- `scripts/**`
-
-Example: `scripts/config-export.js` exports theme config into browser globals.
-
-## Browser Globals
-
-Redefine exports config with `export_config()`:
-
-- `window.config`
-- `window.theme`
-- `window.lang_ago`
-- `window.data`
-
-So browser modules can read:
-
-- `config.root`, `config.path`, etc.
-- `theme.xxx` (theme config)
-
-Best practice: always guard optional branches, e.g. `theme.navbar?.search?.enable`.
-
-## Swup Effect on JS (Simple Rule)
-
-In Swup mode:
-
-- The DOM is replaced, but JS memory stays.
-- Rebinding listeners on every view can create duplicates.
-- If you only bind on `DOMContentLoaded`, it runs only once.
-
-So decide first:
-
-- Is this a global feature (attach once)
-- Or a page feature (run every view)
-
-## The Two Init Types in Redefine
-
-### Global init (run once)
-
-Use this for:
-
-- `document.addEventListener('click', ...)` with delegation
-- `window.addEventListener('scroll', ...)`
-- keyboard handlers
-- Swup-independent listeners
-
-Rule: global init runs once for the browser session.
-
-### Page init (run after each Swup view)
-
-Use this for:
-
-- DOM queries in the current page
-- scanning and enhancing content (TOC, code blocks, images)
-- attaching listeners to elements inside `#swup`
-
-Rule: page init should assume the DOM was replaced and receives a fresh page scope.
-
-## Avoid Inline `<script>` in EJS Templates
-
-Preferred approach:
-
-- Put JS in `source/js/**`
-- Call it from `main.js` page init
-
-Only use inline scripts when:
-
-- The feature is tiny and template-specific
-- A third-party tool requires it
-
-If inline scripts must re-run in Swup mode:
-
-- Add `data-swup-reload-script`
-- Avoid top-level `const`/`let` declarations
-  - Wrap in an IIFE: `(function(){ ... })();`
-- Add a small retry loop if the script depends on containers or external libs
-
-## SwupScriptsPlugin in This Theme
-
-Redefine uses SwupScriptsPlugin in opt-in mode:
-
-- Only scripts tagged with `data-swup-reload-script` are re-run.
-
-This is useful for comment systems, but it can also cause:
-
-- redeclare errors from top-level `const`/`let`
-- race conditions if the script runs before the DOM exists
-
-Best practice:
-
-- keep reloadable inline scripts small and self-contained
-- or move the logic into `main.js`
-
-## Recommended Patterns
-
-- Page feature: put in a module, call from `main.js` page init.
-- Click binding: use event delegation (`document` + `closest()`).
-- Heavy features: clean up timers/observers/instances before Swup replaces the DOM.
-
-## Swup Hooks to Know
-
-- `visit:start`: navigation begins
-- `content:replace`: container DOM is about to be replaced; page-scoped work is cancelled first
-- `page:view`: new content is visible (page init should run here)
-
-## Swup Official Docs (for citation)
-
-- Hooks list and usage: https://swup.js.org/hooks/
-- Lifecycle diagram: https://swup.js.org/lifecycle/#lifecycle-diagram
-- Reloading JavaScript in Swup: https://swup.js.org/getting-started/reloading-javascript/
-- Scripts Plugin (opt-in): https://swup.js.org/plugins/scripts-plugin/
-
-## Glossary
-
-- global init: attach long-lived listeners once (click/scroll/key).
-- page init: run after every Swup navigation to handle new DOM.
-- `data-swup-reload-script`: mark scripts to be re-run by Swup Scripts Plugin.
-- event delegation: one click listener on `document`, use `closest()` to match targets.
+The `@theme inline` block in `styles/theme.css` maps these variables to utility classes. Use `dark:` for adjustments specific to dark mode, such as `dark:brightness-75` on homepage thumbnails.

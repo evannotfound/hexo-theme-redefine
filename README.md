@@ -162,4 +162,4 @@ This is the list of all the people who have donated to me: [Donation List](https
 
 ## 💻 Development
 
-For theme development, see the [Development Docs](https://redefine-docs.ohevan.com/developer).
+See the [theme development guide](https://redefine-docs.ohevan.com/en/docs/developer) for local setup, source directories, and build commands.

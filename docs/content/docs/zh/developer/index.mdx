@@ -1,180 +1,52 @@
 ---
-title: 主题开发指南
-description: 介绍如何准备 Redefine 开发环境、运行本地演示站，以及修改主题源代码。
+title: 主题开发入门
+description: 用仓库自带的 Hexo 演示站预览主题改动。
 ---
 
-## 开发准备
+## 本地预览
 
-<div className="fd-steps [&_h3]:fd-step">
-
-### 在仓库根目录开发
-
-请在编辑器中打开主题仓库，并从仓库根目录执行下面的命令。仓库使用 pnpm `11.20.0` 和 Node.js 24.x。
-
-### 安装依赖
+准备好 Node.js 24.x 和 pnpm `11.20.0`，在终端依次执行以下命令。
 
 ```bash
+git clone https://github.com/evannotfound/hexo-theme-redefine.git
+cd hexo-theme-redefine
 pnpm install --frozen-lockfile
-```
-
-该命令会安装主题、本地 Hexo 演示站 `dev/site` 和文档工作区所需的依赖。
-
-### 启用主题开发模式
-
-如果要在 Hexo 站点中使用主题源代码，请在站点的 `_config.redefine.yml` 中将 `developer.enable` 设置为 `true`。本地演示站将此设置保存在 `dev/site/_config.dev.yml` 中，`pnpm dev` 会自动加载该文件。
-
-```yaml
-developer:
-  enable: true
-```
-
-### 启动本地演示站
-
-```bash
 pnpm dev
 ```
 
-该命令会清理演示站生成的状态，将当前主题源代码链接到 `dev/site/themes/redefine`，在 `http://127.0.0.1:4000` 启动 Hexo，并同时监听浏览器端 JavaScript 和 CSS。esbuild 会在 `source/js/build/dev/` 下生成带 source map 的未压缩开发 bundle，Tailwind 则重新编译 `styles/theme.css`。修改 JavaScript 后需要手动刷新浏览器；开发命令不提供实时重载。
+打开 [http://127.0.0.1:4000](http://127.0.0.1:4000) 就能看到演示站。改样式或浏览器脚本时，让 `pnpm dev` 继续运行。等编译完成后，手动刷新页面。改了 `scripts/` 下的 Hexo 脚本或站点配置，重启 `pnpm dev` 即可。
 
-</div>
+## 源码在哪儿？
 
-## 演示站与部署模式
+仓库根目录就是主题目录。`pnpm dev` 会自动把它链接到 `dev/site/themes/redefine/`，直接在根目录改源码就行。
 
-`dev/site/` 是 Redefine 的规范演示站来源，用于本地开发、PR 预览、分支预览和生产演示站。演示文章、页面和站点配置都应放在这里；`dev/site/themes/redefine/` 下的生成链接以及 `dev/site/public/` 输出仅属于本地或 CI 状态。
+| 要改的内容                 | 文件或目录                               |
+| -------------------------- | ---------------------------------------- |
+| 首页、文章页等页面的布局   | `layout/pages/`                          |
+| 导航栏、页脚等共用组件     | `layout/components/`                     |
+| 样式                       | `styles/`，入口为 `styles/theme.css`     |
+| 浏览器里的交互             | `source/js/`，入口为 `source/js/main.js` |
+| 生成页面时用到的 Hexo 脚本 | `scripts/`                               |
+| 主题默认配置和界面文字     | `_config.yml`、`languages/`              |
+| 演示站的文章和页面         | `dev/site/source/`                       |
 
-`dev/site/_config.yml` 保存 Hexo 站点设置，`dev/site/_config.redefine.yml` 只保存演示站有意覆盖的主题设置，`dev/site/_config.dev.yml` 只保存本地开发模式覆盖。测试专用配置位于 `tests/fixtures/`。
+`source/css/build/`、`source/js/build/` 和 `dev/site/public/` 里的文件都会在重新构建时被覆盖。
 
-本地执行 `pnpm dev` 时会加载开发覆盖配置。所有部署演示站都使用已跟踪的演示站设置和主题默认值，关闭开发模式及 CDN，不改写配置文件。每次部署的模板、CSS 和 JavaScript 均来自同一次检出；主题用户仍可使用原有 CDN 选项。
+## 演示站用哪份配置？
 
-`main` 是唯一长期分支，PR 均以 `main` 为目标。相关变更推送到 `main` 后会更新演示站和文档各自名为 `Staging` 的 Preview；合并不会发布 npm，也不会更新生产站点。稳定演示站 `redefine.ohevan.com` 和生产文档站 `redefine-docs.ohevan.com` 都在最新稳定 `vX.Y.Z` 标签的 npm、Aliyun 和 GitHub Release 发布完成后，从该标签构建并部署。`dev/` 工具目录继续保留。
+`dev/site/_config.yml` 管博客名称、语言等 Hexo 设置。想在演示站上试试某个主题选项，改 `dev/site/_config.redefine.yml` 就行。没写的选项沿用仓库根目录 `_config.yml` 里的默认值。
 
-只使用两个 Worker：`redefine-demo` 和 `redefine-docs`，生产域名分别为 `redefine.ohevan.com` 和 `redefine-docs.ohevan.com`。每个 Worker 下的 `Staging` Preview 用于主分支，`pr-N` Preview 用于对应 PR；不使用独立 staging Worker 或 Wrangler 环境。工作流将 Cloudflare 返回的 Preview URL 写入 GitHub 部署环境及作业摘要。现有独立 staging Worker 在替代预览通过线上验收前保留，不在本次代码变更中删除。
+本地运行 `pnpm dev` 时还会加载 `dev/site/_config.dev.yml`，开启开发模式，方便调试 `source/js/build/dev/` 里的未压缩脚本。线上预览和正式演示站也用 `dev/site/`，部署时会关闭开发模式和 CDN，模板和静态资源都取自同一版源码。
 
-顶层生产自定义域名路由设置 `previews_enabled: true`，并保留默认的 `enabled: true`，供后续获批的生产标签发布使用；域名和路由不放入 `previews` 配置。域名绑定后，原生自定义 Preview 地址为 `staging.redefine.ohevan.com` 和 `staging.redefine-docs.ohevan.com`，PR 则使用对应基础域名下的 `pr-N` 子域名。绑定域名前必须先有一次 Worker 部署；迁移初始化及域名设置需单独授权，初始化使用明确获批的已发布版本，后续生产更新仍遵循稳定标签发布流程。现有 `workers.dev` Preview URL 继续可用。
+## 构建和测试
 
-GitHub 部署环境使用以下名称及规则类型：
+按 `Ctrl+C` 停掉演示站后，在仓库根目录按需运行以下命令。
 
-| GitHub 环境       | 规则类型 | 允许的 ref          | 用途                                   |
-| ----------------- | -------- | ------------------- | -------------------------------------- |
-| `demo-production` | Tag      | `v*`                | 完成发布后的稳定演示站                 |
-| `docs-production` | Tag      | `v*`                | 完成发布后的生产文档                   |
-| `demo-staging`    | Branch   | `main`              | 演示站命名 `Staging` Preview           |
-| `docs-staging`    | Branch   | `main`              | 文档命名 `Staging` Preview             |
-| `demo-pr-preview` | Branch   | `main`              | 受信任 `workflow_run` 部署 PR 静态产物 |
-| `docs-pr-preview` | Branch   | `refs/pull/*/merge` | 仅同仓库 PR 的运行时预览               |
+| 命令         | 用途                                         |
+| ------------ | -------------------------------------------- |
+| `pnpm build` | 生成发布用的 CSS 和 JavaScript               |
+| `pnpm test`  | 运行主题测试，包括用不同配置生成演示站       |
+| `pnpm check` | 先跑测试，再构建主题                         |
+| `pnpm clean` | 清理构建产物、演示站缓存、静态页面和主题链接 |
 
-共享的 `CLOUDFLARE_ACCOUNT_ID` 保持不变。以下两个令牌各授予 **Workers Editor**，且仅限对应的一个已存在 Worker；令牌值只在仓库 Settings → Secrets and variables → Actions 中各存储一次：
-
-| Worker          | 令牌名称               | 仓库 secret     | 用途                               |
-| --------------- | ---------------------- | --------------- | ---------------------------------- |
-| `redefine-demo` | `github-redefine-demo` | `CF_DEMO_TOKEN` | 演示站生产部署、staging 与 PR 预览 |
-| `redefine-docs` | `github-redefine-docs` | `CF_DOCS_TOKEN` | 文档生产部署、staging 与 PR 预览   |
-
-工作流将选中的 secret 传给 `CLOUDFLARE_API_TOKEN`，不回退到宽泛令牌。每个服务的生产、staging 和 PR 预览共用一个令牌。GitHub 部署环境用于分支、标签限制及审批，不重复存储凭据。
-
-启用 CI 部署前，先使用具备相应权限的管理凭据单独完成 Worker 创建及生产域名配置。日常 CI 令牌只负责向已准备好的 Worker 部署；域名设置仍由维护者单独处理。
-
-演示站部署使用 Cloudflare Workers Static Assets（不是 Pages）和 `dev/site/wrangler.jsonc`；演示站与文档统一固定使用 Wrangler `4.170.0`。PR 评论使用 Cloudflare 返回的预览 URL，不再提供 `vercel.app` 别名。构建和部署作业分离：PR 构建没有部署凭据，演示站部署作业只接收生成的静态文件，并通过 `main` 上受信任的 `workflow_run` 使用工具和配置，不执行 PR 提供的脚本。平台控制文件和符号链接不会进入静态部署包。文档运行时 PR 预览仅允许同仓库 PR，不部署 fork 代码。
-
-`node dev/prepare-demo.mjs` 将已生成的站点整理到被忽略的 `dev/site/.cloudflare/static/`。`pnpm --dir dev/site deploy:check` 只检查打包，不上传；`pnpm --dir dev/site deploy` 向 `redefine-demo` 生产部署。在 `dev/site` 或 `docs` 中执行 `pnpm exec wrangler preview --name Staging --ignore-base-config` 可更新对应 Worker 的 staging Preview，PR 使用 `--name pr-N`。工作流设置 `WRANGLER_OUTPUT_FILE_PATH`，使用 `jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH"` 从 NDJSON 文件提取 URL，避免控制台资源上传日志干扰解析。预览配置使用本地 `previews` 块，不继承生产路由或 Dashboard Base 配置；资源目录保留在顶层。实际部署需要单独批准。不要手动编辑 `.cloudflare/` 或 `.wrangler/` 生成状态。
-
-## 构建与清理
-
-文档站保留 Next.js + Fumadocs 运行时，通过 OpenNext 部署到 Workers。Next.js 与 `eslint-config-next` 使用匹配的 `16.4.6`，适配器为 `1.20.20`；升级时应重新检查兼容范围。`pnpm --dir docs build:worker` 生成 `.open-next/`，`pnpm --dir docs deploy:check` 检查 Worker 打包，不部署。当前构建使用静态资源增量缓存，无需 R2 或队列。语言代理、搜索和 Markdown 路由保持不变；代理支持仍为实验性，构建通过不等同于线上验收。
-
-文档生产和所有 Preview 都使用 `pnpm --dir docs build:worker`，构建目标统一为顶层 `redefine-docs`。顶层 `ASSETS` 绑定提供该次构建的静态文件及只读缓存；当前配置无需自引用服务绑定或重验证队列。生产部署使用 `pnpm --dir docs deploy`，预览使用上述命名 Preview 命令。部署命令需要明确授权。此次迁移保留现有文档框架及适配器。
-
-请在仓库根目录执行以下命令：
-
-```bash
-pnpm clean
-pnpm build
-pnpm test
-pnpm check
-```
-
-- `pnpm clean` 删除根工作区拥有的全部主题生成资源和演示站状态。
-- `pnpm build` 生成全部生产环境 CSS 和浏览器端 JavaScript。
-- `pnpm test` 运行 Node.js 测试套件及其生成站点覆盖。
-- `pnpm check` 是提交 PR 前的规范主题验证命令，会依次运行测试和生产构建。
-
-CSS 和 JavaScript 的监听均由 `pnpm dev` 负责，因此这里不单独记录监听命令或构建辅助命令。
-
-请勿直接修改构建输出。核心和插件 CSS 位于 `source/css/build/`，JavaScript 位于 `source/js/build/`；这些目录由本地开发或 CI 生成且不会提交到 Git，应当修改对应的源文件。`source/assets/` 下的运行时资源仍然会提交到仓库。
-
-代码高亮主题只加载配置选中的浅色和深色资源；评论样式只加载已启用且受支持的评论系统资源；APlayer 样式仅在启用 APlayer 时加载。因此，这些可选样式保留在 `source/css/build/plugins/` 中，不会全部合并到核心 CSS。Number Flow 是应用依赖，由构建生成按需加载的 JavaScript chunk，并在启用页脚运行时间或工具栏阅读百分比时加载。
-
-主题样式管线不再包含 Stylus，演示站也已移除 `hexo-renderer-stylus`。发布包包含运行时所需的原生 CSS 和 Tailwind 构建结果，使用主题的 Hexo 站点无需安装样式表渲染器。
-
-## GitHub Actions 工作流
-
-CI 分为以下七个工作流：
-
-| 文件                 | 工作流名称              | 职责                                                                     |
-| -------------------- | ----------------------- | ------------------------------------------------------------------------ |
-| `pr-checks.yml`      | PR Checks               | 执行 `pnpm check`，拒绝提交生成的构建产物                                |
-| `pr-demo-build.yml`  | Build Demo Preview      | 独立构建静态演示站，不使用部署凭据                                       |
-| `pr-demo-deploy.yml` | Deploy Demo Preview     | 校验当前 PR、仓库、分支和 SHA 后，使用 `main` 上的受信任工具部署静态产物 |
-| `pr-docs.yml`        | Docs Checks and Preview | 检查并打包文档，仅为同仓库 PR 部署运行时预览                             |
-| `staging.yml`        | Deploy Staging          | 按变更独立构建并部署演示站与文档的 Staging Preview                       |
-| `release.yml`        | Release                 | 验证并发布稳定标签，随后部署生产站点                                     |
-| `stale-issues.yml`   | Close Inactive Issues   | 关闭长期无活动的问题咨询                                                 |
-
-PR 工作流按所属包过滤路径。主题检查包含语言文件、全部 `source/` 资源、演示站、测试及构建工具；演示站预览构建独立于主题检查。fork PR 可获得静态演示站预览，但不会部署其文档运行时代码。
-
-Staging 比较整次 push 前后的提交，覆盖多提交推送及文件删除。主题和演示站变更仅更新演示站，文档变更仅更新文档；共享 `package.json`、锁文件、workspace 配置及 staging 工作流或路由脚本变更会更新两者。根目录 README 或 CONTRIBUTING 变更不会部署任何服务。构建独立执行；两个服务分别排队部署，不互相取消。部署持有对应服务的并发锁时，会使用 `.github/scripts/staging-paths.sh` 中的共享路径规则重新比较构建提交与当前 `main`，跳过已被该服务后续变更取代的产物；后续仅修改演示站的推送不会丢弃尚未部署的文档产物。需要手动重建时，在 `main` 上运行 **Deploy Staging**，选择 `demo`、`docs` 或 `both`。
-
-`.github/actions/build-demo/` 和 `build-docs/` 复用 PR、staging 和 release 的构建与产物上传步骤。checkout、运行时设置、权限、凭据及部署步骤仍保留在工作流中。演示站 action 在生成前清理 Hexo 状态；release 复用 `pnpm check` 已生成的生产资源。
-
-## 预览发布说明
-
-版本号更新和 Git 标签创建仍由维护者手动完成。在推送匹配版本的标签前，可以使用下列命令生成并检查双语发布说明：
-
-本地和 CI 均使用仓库固定版本的 OpenCode 2 与 GPT-6.1 Sol（`openai/gpt-6.1-sol#high`），提供商配置仍通过 `RELEASE_LLM_URL` 和 `RELEASE_LLM_KEY` 传入。
-
-```bash
-RELEASE_LLM_URL=... RELEASE_LLM_KEY=... pnpm release:notes -- v2.10.0
-pnpm release:notes:check
-```
-
-目标标签可以暂时不存在。命令只会在仓库根目录生成被 Git 忽略的 `release-notes.md`，不会发布 npm 或 CDN 资源，也不会创建 GitHub Release。确认内容后再推送匹配的稳定版本标签；`release.yml` 会验证标签与包版本完全一致，执行完整的 `pnpm check`、检查 npm 包内容，并从该标签构建演示站和文档。显式的 npm 和 Aliyun 发布作业成功后，才会创建 GitHub Release；GitHub Release 完成后，才会部署稳定演示站及生产文档，并关闭标记为 `ready for release` 的 issue。如果 OpenCode 不可用或生成内容未通过检查，CI 会改用 GitHub 自动生成的说明。
-
-发布流程串行执行。npm latest 仅防止较旧版本的 npm 发布；最新已完成的稳定 GitHub Release 决定演示站和文档的生产部署资格并防止回退。较新版本若仅完成 npm 发布，不会阻止最新已完成版本重试部署。若发布成功后部署失败，请使用 GitHub 的 **Re-run failed jobs**，避免重复已成功的发布作业。
-
-首次包含新工作流的标签会启用此流程；旧标签不会追溯获得新工作流。
-
-启用流程前，将 npm 可信发布者的工作流文件名设为 `release.yml`，检查仓库 Actions secrets 中现有的 Aliyun 和 Cloudflare 凭据，并核对上表中的部署环境限制。
-
-## 项目结构
-
-- `styles/theme.css`：核心原生 CSS 和 Tailwind 入口，按明确顺序导入主题样式。
-- `styles/base/`：CSS 变量、全局规则、动画和渲染内容的基础样式。
-- `styles/components/`：需要复杂选择器或无法仅在模板中表达的主题组件样式。
-- `styles/plugins/`：代码高亮主题、评论系统和 APlayer 等独立可选样式。
-- `source/css/build/`：构建生成的核心 CSS 和插件 CSS；请勿直接修改。
-- `source/assets/`：提交到仓库的运行时资源。
-- `source/js/`：浏览器端 JavaScript 源代码。
-- `scripts/`：Hexo 生成阶段使用的 Node 脚本。
-- `layout/`：Hexo 模板。Hexo 必需的入口文件保留在根目录，可复用的渲染片段位于
-  `layout/components/`，路由专属标记位于 `layout/pages/`；仅评论、首页和文章等包含
-  多个紧密相关文件的模块使用子目录。
-- `dev/site/`：本地演示站的配置、文章、页面和测试内容。
-
-## 自定义主题
-
-主题控制的 EJS 或脚本生成标记应使用 Tailwind 工具类处理普通布局和外观；重复界面应提取到模板或辅助函数。间距和圆角直接使用 Tailwind 默认比例，不要定义主题专用替代比例。页面分发集中并显式写在 `layout/pages/router.ejs` 中，自定义页面通过已记录的 `template` Front Matter 选择。全局规则、渲染内容、复杂选择器和第三方标记由 `styles/base/`、`styles/components/` 或 `styles/plugins/` 中的原生 CSS 负责。新增原生 CSS 文件后，还需要从 `styles/theme.css` 或相应入口显式导入。
-
-### 使用规范的编号颜色基础
-
-- `--rd-background-100` 和 `--rd-background-200` 分别用于主要和交替页面背景。
-- `--rd-gray-100`、`--rd-gray-200`、`--rd-gray-300` 分别用于组件的默认、悬停和激活背景。
-- `--rd-gray-400`、`--rd-gray-500`、`--rd-gray-600` 分别用于组件的默认、悬停和激活边框。
-- `--rd-gray-700`、`--rd-gray-800` 分别用于高对比度组件的默认和悬停背景。
-- `--rd-gray-900` 用于次要文字和图标，`--rd-gray-1000` 用于主要文字和图标。
-- `--rd-gray-alpha-100` 至 `--rd-gray-alpha-1000` 在需要透明度时与同编号的纯色灰阶用途一致；`--rd-gray-alpha-400` 仍用于标准结构边框和分隔线。
-- `--rd-primary-text` 用于主题色填充上的文字和图标。
-- `--rd-shadow` 继续表示完整的明暗模式阴影效果。
-
-不要新增 `card`、`foreground` 等组件别名，组件应直接选择与职责匹配的编号变量。引用明暗模式变量或配置生成变量的 Tailwind 运行时映射必须放在 `@theme inline` 中。
-
-详细的 Tailwind CSS 文档请参考 [Tailwind CSS 官方文档](https://tailwindcss.com/docs)。
+改动涉及单页模式、主题配置或配色时，可以参考[开发注意事项](./js-guide.mdx)。提交代码前请看仓库里的 [CONTRIBUTING.md](https://github.com/evannotfound/hexo-theme-redefine/blob/main/CONTRIBUTING.md)。

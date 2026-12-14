@@ -1,166 +1,36 @@
 ---
-title: JS 开发指南
-description: 介绍 Redefine 在 Swup 单页模式下的 JavaScript 运行机制，以及编写与组织主题脚本的最佳实践。
+title: 开发注意事项
+description: 站内跳转后如何处理事件，浏览器能读到哪些配置，以及深色模式下怎么选色。
 ---
 
-## 运行机制（Swup 单页模式）
+## 刷新后按钮能用，切换页面再回来却失灵了？
 
-Redefine 支持 Swup 单页模式，通过配置 `theme.global.single_page: true` 开启。启用后：
+开启 `global.single_page` 后，站内跳转时 Swup 会替换 `#swup` 里的内容。回到原页面时，按钮已经换成了新元素，浏览器却不会再触发 `DOMContentLoaded`。
 
-- 点击站内链接不再触发整页刷新
-- Swup 仅替换特定容器内的 HTML（Redefine 使用 `#swup` 作为容器）
-- 由于页面不刷新：`DOMContentLoaded` 事件仅在首次访问时触发一次
-- 后续每次页面切换，你的 JavaScript 都需要在 Swup 生命周期内重新执行
+在 `source/js/main.js` 里加交互时，先看事件要绑在哪儿。
 
-Redefine 在 `source/js/main.js` 中直接处理这些生命周期：
+- **绑在页面元素上**，比如首页横幅的向下箭头。把初始化函数放到 `initPage()` 里调用，传入 `pageSignal`。首次打开页面和每次触发 `page:view` 时，都会重新查找按钮、绑定事件。可参考 `source/js/layouts/homeBanner.js`。
+- **通过 `document` 监听点击**，比如展开子分类。`document` 在跳转后仍然存在，在 `initGlobalsOnce()` 里绑定一次就够了，传入 `appSignal`。可参考 `source/js/layouts/categoryList.js`。
 
-- 初次触发 `DOMContentLoaded` 时，初始化全局监听器和当前页面。
-- Swup 触发 `page:view` 时，初始化新页面。
-- Swup 替换内容前，取消旧页面作用域内的任务。
-- `visit:start` 时，更新主题界面的导航状态。
+替换页面前，`abortPageScope()` 会移除用 `{ signal: pageSignal }` 注册的监听器。定时器、`ResizeObserver` 等需要在 `abort` 回调里自行清理，具体写法见 `source/js/layouts/toc.js`。
 
-## JS 文件应该放在哪里？
+改完后，直接打开页面和从站内其他页面跳转过来这两种情况都要试。来回切换几次，确认按钮依然能用，点一下也只触发一次。
 
-Redefine 的 JavaScript 分为两类：
+## 模板里能读到的配置，浏览器里也有吗？
 
-### 浏览器端 JS（运行时）
+浏览器里的 `window.config` 和 `window.theme` 只包含 `scripts/config-export.js` 中 `export_config()` 导出的内容。比如 `navbar` 整项都已导出，所以 `main.js` 能直接用 `theme.navbar?.search?.enable` 判断是否启用搜索。
 
-从仓库根目录开始，源代码位于：
+新增配置时，先在根目录的 `_config.yml` 写好默认值。如果浏览器也要用，检查一下对应的字段是否已经导出。导出的内容会写进网页源码，别把密钥放进去。
 
-- `source/js/**`
+## 浅色和深色模式怎么配色？
 
-`pnpm dev` 会使用 esbuild 监听浏览器端 JavaScript，并生成本地链接目录 `dev/site/themes/redefine/`。浏览器会加载 `source/js/build/dev/` 下未压缩的开发 bundle；修改 JavaScript 后需要手动刷新页面。请勿通过生成的链接目录或构建目录修改文件。
+`styles/base/variables.css` 给同一个变量定义了浅色和深色两套值。比如 `--rd-gray-1000` 在浅色模式下是深灰色，切到深色模式后就变成浅灰色。模板里用 `text-rd-gray-1000`，文字就能随模式自动变色。
 
-请勿手动修改：
+| 用途           | 模板里的类名               | CSS 变量              |
+| -------------- | -------------------------- | --------------------- |
+| 页面背景       | `bg-rd-background-100`     | `--rd-background-100` |
+| 标题和正文     | `text-rd-gray-1000`        | `--rd-gray-1000`      |
+| 日期等辅助信息 | `text-rd-gray-900`         | `--rd-gray-900`       |
+| 边框和分隔线   | `border-rd-gray-alpha-400` | `--rd-gray-alpha-400` |
 
-- `source/js/build/**`（生成且被忽略的构建输出目录）
-
-提交到仓库的运行时资源位于 `source/assets/**`。
-
-常见目录说明：
-
-- `source/js/main.js`：主入口文件，建议在此接入新功能
-- `source/js/layouts/`：页面布局相关功能（如目录、导航、首页横幅）
-- `source/js/tools/`：工具类功能（搜索、图片查看器等）
-- `source/js/plugins/`：可选插件集成（mermaid、typed 等）
-
-### Hexo 生成阶段 JS（Node 端）
-
-源代码位于：
-
-- `scripts/**`
-
-例如：`scripts/config-export.js` 用于将主题配置导出到浏览器端全局变量
-
-## 浏览器端可用的全局变量
-
-主题通过 `export_config()` 导出以下全局变量：
-
-- `window.config`
-- `window.theme`
-- `window.lang_ago`
-- `window.data`
-
-因此在浏览器端模块中可直接读取：
-
-- `config.root`、`config.path` 等配置
-- `theme.xxx`（主题配置项）
-
-建议读取配置时做好空值判断，例如：`theme.navbar?.search?.enable`
-
-## Swup 对 JS 的影响（简化规则）
-
-在 Swup 模式下：
-
-- DOM 会被替换，但 JavaScript 内存状态不会自动清理
-- 每次页面切换后重复绑定事件会导致重复执行
-- 仅在 `DOMContentLoaded` 中绑定的逻辑只在首次加载生效
-
-因此需要明确区分：
-
-- **全局功能**：只需绑定一次
-- **页面功能**：每次切换都需要重新执行
-
-## Redefine 的两类初始化
-
-### 全局初始化（仅执行一次）
-
-适用于：
-
-- `document.addEventListener('click', ...)` 这类事件代理
-- `window.addEventListener('scroll', ...)` 滚动监听
-- 键盘事件监听
-- 不依赖特定页面 DOM 的长期监听器
-
-要求：全局初始化在整个浏览器会话中只执行一次
-
-### 页面初始化（每次切换后执行）
-
-适用于：
-
-- 查询当前页面特定 DOM 元素
-- 对页面内容进行"扫描与增强"（如生成目录、高亮代码块、处理图片）
-- 给 `#swup` 容器内的元素添加事件监听
-
-要求：每次执行时都假设 DOM 是新加载的，并使用新的页面作用域
-
-## 尽量避免在 EJS 模板内写 `<script>`
-
-推荐做法：
-
-- 将 JavaScript 代码写在 `source/js/**` 目录下
-- 在 `main.js` 的页面初始化部分调用
-
-仅在以下情况考虑使用模板内脚本：
-
-- 功能非常小且与模板紧密绑定
-- 第三方工具明确要求内联脚本
-
-如果必须在 Swup 模式下重复执行内联脚本：
-
-- 为脚本添加 `data-swup-reload-script` 属性
-- 避免在顶层使用 `const`/`let` 声明变量
-  - 使用 IIFE 包裹：`(function(){ ... })();`
-- 如果依赖特定容器或外部库，建议添加简单重试机制（最多 5 秒）
-
-## SwupScriptsPlugin 在本主题中的作用
-
-Redefine 使用 SwupScriptsPlugin 的 opt-in 模式：
-
-- 只有带有 `data-swup-reload-script` 属性的脚本才会在页面切换时重新执行
-
-该插件适用于评论系统等场景，但可能带来以下问题：
-
-- 顶层 `const`/`let` 重复声明错误
-- 脚本执行时机过早，依赖的容器可能尚未出现
-
-建议：
-
-- 保持内联脚本小巧且自包含
-- 或将逻辑迁移到 `main.js` 中统一管理
-
-## 推荐写法
-
-- **页面功能**：封装为模块，在 `main.js` 的页面初始化中调用
-- **点击事件绑定**：尽量使用事件代理（`document` + `closest()`）
-- **复杂功能**：如果涉及定时器、观察者或第三方实例，在 Swup 替换 DOM 前进行清理
-
-## Swup 关键生命周期钩子
-
-- `visit:start`：开始切换页面
-- `content:replace`：即将替换容器 DOM，先取消旧页面作用域内的任务
-- `page:view`：新页面已完全可见（适合执行页面初始化）
-
-## Swup 官方文档参考
-
-- 钩子列表与用法：https://swup.js.org/hooks/
-- 生命周期图示：https://swup.js.org/lifecycle/#lifecycle-diagram
-- Swup 下重新执行 JS：https://swup.js.org/getting-started/reloading-javascript/
-- Scripts 插件：https://swup.js.org/plugins/scripts-plugin/
-
-## 术语表
-
-- **全局初始化**：只需绑定一次的长期监听（如 click/scroll/key 事件）
-- **页面初始化**：每次 Swup 页面切换后执行，处理新 DOM
-- **data-swup-reload-script**：标记需要被 Swup 重新执行的脚本
-- **事件代理**：在 `document` 上统一绑定事件，通过 `closest()` 匹配目标元素
+类名和变量的对应关系在 `styles/theme.css` 的 `@theme inline` 里。需要单独调整深色模式下的效果时，再用 `dark:`，比如首页缩略图上的 `dark:brightness-75`。

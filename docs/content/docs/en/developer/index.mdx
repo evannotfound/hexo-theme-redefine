@@ -1,329 +1,52 @@
 ---
-title: Guide to Theme Development
-description: Set up the Redefine workspace, run the local demo site, and customize the theme source.
+title: Getting Started
+description: Preview theme changes in the Hexo demo included with Redefine.
 ---
 
-## Getting Ready for Development
+## Run the demo
 
-<div className="fd-steps [&_h3]:fd-step">
-
-### Work from the repository root
-
-Open the theme repository in your editor and run the commands below from its root directory. The repository uses pnpm `11.20.0` and Node.js 24.x.
-
-### Install dependencies
+With Node.js 24.x and pnpm `11.20.0` installed, run these commands.
 
 ```bash
+git clone https://github.com/evannotfound/hexo-theme-redefine.git
+cd hexo-theme-redefine
 pnpm install --frozen-lockfile
-```
-
-This installs dependencies for the theme, the local Hexo demo site in `dev/site`, and the docs workspace.
-
-### Enable theme development mode
-
-For a Hexo site using the theme source, set `developer.enable` to `true` in its `_config.redefine.yml` file. The local demo keeps this setting in `dev/site/_config.dev.yml`, which `pnpm dev` loads automatically.
-
-```yaml
-developer:
-  enable: true
-```
-
-### Start the local demo site
-
-```bash
 pnpm dev
 ```
 
-This resets the demo site's generated state, links the current theme source into
-`dev/site/themes/redefine`, starts Hexo at `http://127.0.0.1:4000`, and watches
-both browser JavaScript and CSS. esbuild writes an unminified development bundle
-with source maps under `source/js/build/dev/`, while Tailwind recompiles
-`styles/theme.css`. Refresh the browser manually after JavaScript changes; the
-development command does not provide live reload.
+Open [http://127.0.0.1:4000](http://127.0.0.1:4000). Leave `pnpm dev` running while you edit CSS or browser JavaScript. Refresh the page manually after the rebuild. Restart `pnpm dev` after changing Hexo scripts in `scripts/` or site configuration.
 
-</div>
+## Where to edit
 
-## Demo Site And Deployment Modes
+Work from the repository root. `pnpm dev` links the theme into the demo at `dev/site/themes/redefine/` automatically.
 
-`dev/site/` is the canonical Redefine demo site for local development, PR
-previews, branch previews, and the production demo. Keep demo posts, pages, and
-site configuration there; the generated `dev/site/themes/redefine/` link and
-`dev/site/public/` output are local or CI state.
+| What you're changing                            | Where to start                                |
+| ----------------------------------------------- | --------------------------------------------- |
+| Page layouts, including the homepage and posts  | `layout/pages/`                               |
+| Shared components such as the navbar and footer | `layout/components/`                          |
+| Styles                                          | `styles/`, starting at `styles/theme.css`     |
+| Browser interactions                            | `source/js/`, starting at `source/js/main.js` |
+| Hexo scripts that run during site generation    | `scripts/`                                    |
+| Theme defaults and interface translations       | `_config.yml` and `languages/`                |
+| Demo posts and pages                            | `dev/site/source/`                            |
 
-`dev/site/_config.yml` contains Hexo site settings,
-`dev/site/_config.redefine.yml` contains intentional demo theme overrides, and
-`dev/site/_config.dev.yml` contains only the local development-mode override.
-Test-only configuration lives under `tests/fixtures/`.
+Rebuilding overwrites files in `source/css/build/`, `source/js/build/`, and `dev/site/public/`.
 
-Local `pnpm dev` applies the development override. All deployed demos use the
-tracked demo settings and theme defaults, with developer mode and CDN disabled.
-Deployments do not rewrite configuration. Their templates, CSS, and JavaScript
-come from the same checkout; theme users retain their CDN options.
+## Demo configuration
 
-`main` is the only long-lived branch, and PRs target `main`. Relevant pushes
-update named `Staging` Previews for the demo and docs; merges do not publish npm
-or update production. The stable demo at `redefine.ohevan.com` and production
-docs at `redefine-docs.ohevan.com` both build and deploy from the latest stable
-`vX.Y.Z` tag after npm, Aliyun, and GitHub Release publication complete.
-The `dev/` tooling directory remains.
+Use `dev/site/_config.yml` for Hexo settings such as the site name and language. To try a theme option on the demo, set it in `dev/site/_config.redefine.yml`. Omitted options inherit their defaults from the root `_config.yml`.
 
-Use only two Workers, `redefine-demo` and `redefine-docs`, with production domains
-`redefine.ohevan.com` and `redefine-docs.ohevan.com`, respectively. Each Worker
-has a named `Staging` Preview for main and named `pr-N` Previews for PRs, without
-a separate staging Worker or Wrangler environment. Workflows expose
-Cloudflare's returned Preview URLs in GitHub deployment environments
-and job summaries. Existing standalone staging
-Workers remain until replacements pass live acceptance; this code change does
-not remove them.
+Locally, `pnpm dev` also loads `dev/site/_config.dev.yml` to enable developer mode and serve unminified scripts from `source/js/build/dev/`. Previews and the public demo use the same `dev/site/` content with developer mode and the CDN disabled. Templates and assets come from the same checkout.
 
-Top-level production custom-domain routes set `previews_enabled: true` and
-retain the default `enabled: true` for a future authorized tagged production
-release; domains and routes stay outside `previews`. After domain attachment,
-native custom Preview URLs are `staging.redefine.ohevan.com` and
-`staging.redefine-docs.ohevan.com`, with `pr-N` under each same base domain.
-Attachment requires an initial Worker deployment. Migration bootstrap and domain
-setup need separate authorization; bootstrap uses the explicitly approved released
-version, and subsequent production updates follow stable release tags. Existing `workers.dev`
-Preview URLs remain usable.
+## Build and test
 
-GitHub deployment environments use these exact names and rule types:
+Stop the demo with `Ctrl+C` before running these commands from the repository root.
 
-| GitHub environment | Rule type | Allowed ref         | Purpose                                       |
-| ------------------ | --------- | ------------------- | --------------------------------------------- |
-| `demo-production`  | Tag       | `v*`                | Stable demo after completed publication       |
-| `docs-production`  | Tag       | `v*`                | Production docs after completed publication   |
-| `demo-staging`     | Branch    | `main`              | Named demo `Staging` Preview                  |
-| `docs-staging`     | Branch    | `main`              | Named docs `Staging` Preview                  |
-| `demo-pr-preview`  | Branch    | `main`              | PR static artifact via trusted `workflow_run` |
-| `docs-pr-preview`  | Branch    | `refs/pull/*/merge` | Same-repository PR runtime preview            |
+| Command      | Purpose                                                                      |
+| ------------ | ---------------------------------------------------------------------------- |
+| `pnpm build` | Build production CSS and JavaScript                                          |
+| `pnpm test`  | Run theme tests, including demo generation with different configurations     |
+| `pnpm check` | Run tests followed by the production build                                   |
+| `pnpm clean` | Remove generated assets, the demo cache, generated pages, and the theme link |
 
-Keep the shared `CLOUDFLARE_ACCOUNT_ID` unchanged. Give each of the following
-two tokens **Workers Editor** scoped to its one existing Worker, and store
-each value once under repository Settings → Secrets and variables → Actions:
-
-| Worker          | Token name             | Repository secret | Purpose                                  |
-| --------------- | ---------------------- | ----------------- | ---------------------------------------- |
-| `redefine-demo` | `github-redefine-demo` | `CF_DEMO_TOKEN`   | Demo production, staging and PR Previews |
-| `redefine-docs` | `github-redefine-docs` | `CF_DOCS_TOKEN`   | Docs production, staging and PR Previews |
-
-Workflows pass the selected secret as `CLOUDFLARE_API_TOKEN` without falling
-back to a broad token. Each service shares one token across production, staging
-and PR Previews.
-GitHub deployment environments control branch/tag restrictions and approvals
-without duplicating credentials.
-
-Before enabling CI deployment, create Workers and configure their production
-domains separately with appropriately privileged administrative credentials.
-Routine CI tokens deploy to the prepared Workers; domain setup remains a
-separate maintainer task.
-
-The demo deploys through Cloudflare Workers Static Assets (not Pages), using
-`dev/site/wrangler.jsonc`. Demo and docs both pin Wrangler `4.170.0`.
-PR comments use the Preview URL returned by
-Cloudflare instead of `vercel.app` aliases. Build and deploy jobs remain separate:
-PR builds have no deployment credentials, and deployment receives only generated
-static files, using trusted tooling/configuration through `workflow_run` on
-`main` without executing PR scripts. Platform control files and symlinks are
-excluded from the static package. Docs runtime PR previews accept only
-same-repository PRs and never deploy fork code.
-
-`node dev/prepare-demo.mjs` packages generated output into ignored
-`dev/site/.cloudflare/static/`. `pnpm --dir dev/site deploy:check` checks
-packaging without uploading; `pnpm --dir dev/site deploy` deploys production
-to `redefine-demo`. From `dev/site` or `docs`, run
-`pnpm exec wrangler preview --name Staging --ignore-base-config`
-to update that Worker's staging Preview; PRs use `--name pr-N`.
-Workflows set `WRANGLER_OUTPUT_FILE_PATH` and extract the URL with
-`jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH"`
-from that NDJSON file, keeping console asset-upload logs out of parsing.
-Previews use the local `previews` block, excluding production routes and
-Dashboard Base configuration; assets remain at the top level.
-Live deployment needs separate approval.
-Do not edit generated `.cloudflare/` or `.wrangler/` state.
-
-## Build and Reset
-
-The docs retain the Next.js + Fumadocs runtime and deploy to Workers through
-OpenNext. Next.js and `eslint-config-next` use matching `16.4.6` versions with
-adapter `1.20.20`; recheck compatibility when upgrading. Run
-`pnpm --dir docs build:worker` to generate `.open-next/`, then
-`pnpm --dir docs deploy:check` to check Worker packaging without deployment.
-The current build uses the static-assets incremental cache, without R2 or queues.
-Locale proxy, search, and Markdown routes remain unchanged. Proxy support is
-experimental; a passing build is not live acceptance.
-
-Production docs and all Previews use `pnpm --dir docs build:worker`, targeting
-the top-level `redefine-docs` Worker. The top-level `ASSETS` binding serves that
-build's static files and read-only cache; the current setup needs no
-self-reference service binding or revalidation queue. Deploy production with `pnpm --dir docs deploy`
-and use the named Preview commands above for staging and PRs. Deployment commands
-require explicit authorization. This migration retains the existing docs
-framework and adapter.
-
-Run these commands from the repository root:
-
-```bash
-pnpm clean
-pnpm build
-pnpm test
-pnpm check
-```
-
-- `pnpm clean` removes all root-owned generated theme assets and demo state.
-- `pnpm build` creates all production CSS and browser JavaScript.
-- `pnpm test` runs the Node.js test suite and its generated-site coverage.
-- `pnpm check` is the canonical pre-PR theme validation command and runs the
-  tests followed by the production build.
-
-`pnpm dev` owns both CSS and JavaScript watching, so standalone watch commands
-and build-helper commands are not documented here.
-
-Do not edit generated files directly. Core and plugin CSS lives in
-`source/css/build/`, and JavaScript lives in `source/js/build/`; these paths are
-generated locally or in CI and are not committed. Edit the source files instead.
-Runtime assets under `source/assets/` remain checked in.
-
-The generated site loads only the configured light and dark code themes, only
-the enabled supported comment system's stylesheet, and APlayer styles only when
-APlayer is enabled. These optional assets remain under
-`source/css/build/plugins/` instead of being bundled into the core CSS. Number
-Flow is an application dependency emitted in a lazy JavaScript chunk and loaded
-when footer runtime or toolbar reading percentage is enabled.
-
-The theme style pipeline no longer contains Stylus, and the demo site no longer
-depends on `hexo-renderer-stylus`. Published packages contain the native CSS and
-Tailwind outputs required at runtime, so consuming Hexo sites do not need a
-stylesheet renderer.
-
-## GitHub Actions Workflows
-
-CI uses seven workflows:
-
-| File                 | Workflow                | Responsibility                                                                                               |
-| -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `pr-checks.yml`      | PR Checks               | Run `pnpm check` and reject committed build artifacts                                                        |
-| `pr-demo-build.yml`  | Build Demo Preview      | Independently build the static demo without deployment credentials                                           |
-| `pr-demo-deploy.yml` | Deploy Demo Preview     | Check the current PR, repository, branch, and SHA before deploying static output with trusted `main` tooling |
-| `pr-docs.yml`        | Docs Checks and Preview | Check and package docs; deploy runtime previews only for same-repository PRs                                 |
-| `staging.yml`        | Deploy Staging          | Independently build and deploy affected demo/docs Staging Previews                                           |
-| `release.yml`        | Release                 | Validate and publish stable tags, then deploy production                                                     |
-| `stale-issues.yml`   | Close Inactive Issues   | Close inactive questions                                                                                     |
-
-PR workflows filter paths by package. Theme checks include languages, all
-`source/` assets, demo content, tests, and build tooling; demo preview builds run
-independently of theme checks. Fork PRs can receive static demo previews, while
-their docs runtime code is never deployed.
-
-Staging compares the commits before and after the entire push, including
-multi-commit pushes and deleted files. Theme/demo changes update only the demo;
-docs changes update only docs. Shared `package.json`, lockfile, workspace
-configuration, and staging workflow/routing-script changes update both. Root
-README or CONTRIBUTING changes deploy neither. Builds run independently;
-deployments queue separately for each service without cancellation. Under the
-deployment lock, the shared `.github/scripts/staging-paths.sh` rules compare
-the build commit against current `main`, skipping output superseded by later
-changes to that service. Later demo-only pushes do not discard outstanding docs
-output. To rebuild manually,
-run **Deploy Staging** from `main` and select `demo`, `docs`, or `both`.
-
-`.github/actions/build-demo/` and `build-docs/` share build and artifact-upload
-steps across PRs, staging, and releases. Checkout, runtime setup, permissions,
-credentials, and deployment steps stay in the workflows. The demo action clears
-generated Hexo state before generation; releases reuse production assets already
-built by `pnpm check`.
-
-## Preview Release Notes
-
-Version bumps and Git tag creation remain manual. Before pushing a matching
-version tag, generate and check the bilingual release-note preview:
-
-Local and CI generation use the repository-pinned OpenCode 2 with GPT-6.1 Sol
-(`openai/gpt-6.1-sol#high`). Provider settings still come from `RELEASE_LLM_URL`
-and `RELEASE_LLM_KEY`.
-
-```bash
-RELEASE_LLM_URL=... RELEASE_LLM_KEY=... pnpm release:notes -- v2.10.0
-pnpm release:notes:check
-```
-
-The target tag may not exist yet. These commands only write the Git-ignored
-`release-notes.md` at the repository root; they do not publish npm or CDN
-assets and do not create a GitHub Release. Review the output before pushing the
-matching stable version tag. `release.yml` verifies an exact tag/package match,
-runs complete `pnpm check`, checks npm package contents, and builds the demo and
-docs from that tag. Explicit npm and Aliyun publication jobs must succeed before GitHub
-Release creation. The completed GitHub Release then enables stable demo and
-production docs deployment and closure of issues labeled `ready for release`.
-If OpenCode is unavailable or its output fails validation, CI uses GitHub
-automatic release notes.
-
-Release runs are serialized. npm latest only prevents older npm publication.
-The latest completed stable GitHub Release decides demo and docs production
-eligibility and prevents rollbacks. A newer npm-only publication does not block
-retrying deployment of the latest completed release.
-If deployment fails after publication, use GitHub's **Re-run failed jobs**
-so successful publication jobs are not repeated.
-The first tag containing the new workflows activates this flow; older tags
-do not acquire it retroactively.
-
-Before enabling the flow, set npm's trusted-publisher workflow filename to
-`release.yml` and verify the existing Aliyun and Cloudflare repository Actions
-secrets, then verify the deployment environment restrictions in the table above.
-
-## Project Layout
-
-- `styles/theme.css`: Core native CSS and Tailwind entry with explicit theme
-  style imports.
-- `styles/base/`: CSS variables, global rules, animations, and base rendered
-  content styles.
-- `styles/components/`: Theme component styles that require complex selectors
-  or cannot be expressed entirely in templates.
-- `styles/plugins/`: Separate optional styles for code themes, comment systems,
-  and APlayer.
-- `source/css/build/`: Generated core and plugin CSS; do not edit it directly.
-- `source/assets/`: Checked-in runtime assets.
-- `source/js/`: Browser-side JavaScript source.
-- `scripts/`: Hexo generation-time Node scripts.
-- `layout/`: Hexo templates. Required Hexo entry files stay at the root,
-  reusable rendered fragments live in `layout/components/`, and route-owned
-  markup lives in `layout/pages/`. Only cohesive multi-file families such as
-  comments, home, and post use subdirectories.
-- `dev/site/`: Local demo-site configuration, posts, pages, and fixtures.
-
-## Customizing the Theme
-
-Use Tailwind utilities for ordinary layout and appearance in theme-owned EJS or
-script-generated markup, and extract repeated UI into templates or helpers.
-Use Tailwind's default spacing and border-radius scales rather than defining
-theme-specific replacements. Keep route dispatch explicit in
-`layout/pages/router.ejs`; custom pages are selected by documented `template`
-front matter.
-Native CSS under `styles/base/`, `styles/components/`, or `styles/plugins/` owns
-global rules, rendered content, complex selectors, and third-party markup. After
-adding a native CSS file, import it explicitly from `styles/theme.css` or the
-appropriate entry.
-
-### Use the Canonical Numbered Color Foundation
-
-- `--rd-background-100` and `--rd-background-200` are for primary and alternate
-  page backgrounds.
-- `--rd-gray-100`, `--rd-gray-200`, and `--rd-gray-300` are for default, hover,
-  and active component backgrounds, respectively.
-- `--rd-gray-400`, `--rd-gray-500`, and `--rd-gray-600` are for default, hover,
-  and active component borders, respectively.
-- `--rd-gray-700` and `--rd-gray-800` are for default and hover high-contrast
-  component backgrounds.
-- `--rd-gray-900` is for secondary text and icons; `--rd-gray-1000` is for
-  primary text and icons.
-- `--rd-gray-alpha-100` through `--rd-gray-alpha-1000` mirror the solid gray
-  roles when transparency is required; `--rd-gray-alpha-400` remains the
-  standard structural border and divider.
-- `--rd-primary-text` is for text and icons on primary-colored fills.
-- `--rd-shadow` remains the complete mode-aware shadow treatment.
-
-Do not add component aliases such as `card` or `foreground`; components should
-select the numbered variable that matches their role directly. Tailwind
-mappings backed by color-mode or configuration-generated runtime variables
-belong in `@theme inline`.
-
-For more information, see the [official Tailwind CSS documentation](https://tailwindcss.com/docs).
+See [Development Notes](./js-guide.mdx) for page navigation, configuration, and colors. For pull requests, see [CONTRIBUTING.md](https://github.com/evannotfound/hexo-theme-redefine/blob/main/CONTRIBUTING.md).
