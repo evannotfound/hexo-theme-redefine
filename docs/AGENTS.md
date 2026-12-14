@@ -155,6 +155,18 @@ docs-package implementation details.
   required rclone peer is installed but its unused binary download is denied.
 - Runtime previews are trusted-only; never deploy fork runtime code with
   production resources. `.open-next/` and `.wrangler/` are generated state.
+- `pr-docs.yml` checks/packages relevant PRs and permits runtime deployment only
+  for same-repository PRs. The local `build-docs` composite action owns docs
+  checks, Worker build, packaging dry-run, and the hidden-file-inclusive
+  `docs-worker` artifact for PRs, staging, and releases. Keep setup, deployment
+  permissions, environments, and secrets in the workflows.
+- `staging.yml` routes docs changes independently of the demo, including deleted
+  files and multi-commit pushes. Shared package/lock/workspace changes select
+  both services; root README/CONTRIBUTING changes select neither. Manual runs
+  from `main` can select docs alone or both. Deployments queue per service without
+  cancellation and check current `main` under the lock using the shared
+  `.github/scripts/staging-paths.sh` rules. Later docs changes supersede older
+  docs output; later demo-only changes do not discard outstanding docs output.
 - PRs target `main`; relevant pushes deploy the named `Staging` Preview under
   Worker `redefine-docs`, using its generated Preview URL. Do not use a
   separate Wrangler environment or staging Worker.

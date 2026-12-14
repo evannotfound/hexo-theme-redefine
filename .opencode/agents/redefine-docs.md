@@ -39,6 +39,8 @@ task with focused, accurate edits and a concise handoff.
   Keep slugs, ordering, and divider groupings aligned; localize divider labels.
 - Deployment guidance must retain the Worker-scoped repository secret mapping
   in `AGENTS.md` and keep Worker/domain bootstrap separate from CI credentials.
+- Keep CI guidance aligned with the seven workflows in `AGENTS.md`, including
+  service-specific staging selection and same-repository-only docs PR previews.
 
 ## Authoring conventions
 

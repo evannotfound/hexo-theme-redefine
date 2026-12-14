@@ -129,13 +129,28 @@ commit `source/css/build/` or `source/js/build/`; CI rejects them.
 
 - `main` is the only long-lived branch; pull requests target `main`. The `dev/`
   directory remains local tooling and demo content.
+- Keep seven workflows: `pr-checks.yml`, `pr-demo-build.yml`,
+  `pr-demo-deploy.yml`, `pr-docs.yml`, `staging.yml`, `release.yml`, and
+  `stale-issues.yml`. Share build/artifact steps through the local `build-demo`
+  and `build-docs` actions; keep checkout, setup, permissions, and deployment
+  secrets visible in workflows. Demo builds remain independent of theme checks.
+- `staging.yml` selects services from the complete push diff, including deleted
+  files. Shared package/lock/workspace changes select both; root README and
+  CONTRIBUTING changes select neither. Manual dispatch is main-only and selects
+  demo, docs, or both. Reuse `.github/scripts/staging-paths.sh` for routing and
+  freshness checks. Builds do not cancel one another; per-service deploy groups
+  use `queue: max` without cancellation. Check changes since the build against
+  current `main` under the lock, skipping only superseded output for that service.
 - Relevant pushes to `main` deploy named demo and docs `Staging` Previews.
   They do not publish npm or update the stable demo or production docs.
-- `release.yml` validates exact stable `vX.Y.Z` tags, builds/checks the package,
-  publishes npm and Aliyun, then creates the GitHub Release. Stable demo and
+- `release.yml` validates exact stable `vX.Y.Z` tags, runs complete `pnpm check`,
+  checks package contents and docs, publishes npm and Aliyun, then creates the
+  GitHub Release. Stable demo and
   production docs deployment and ready-for-release issue closure follow that
   completed publication chain. Both production sites build from the release
   tag. Each demo serves local assets from its own checkout.
+  Reuse the assets from `pnpm check`; reset generated Hexo state before building
+  the release demo so optional/development test configuration cannot leak.
 - Release runs are serialized. npm latest prevents older npm publication; the
   latest completed stable GitHub Release controls demo and docs production
   deployment to prevent rollback. Use GitHub's

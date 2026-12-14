@@ -16,7 +16,8 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'dev/**'
-      - '.github/actions/**'
+      - '.github/actions/build-demo/**'
+      - '.github/scripts/staging-paths.sh'
       - '.github/workflows/pr-checks.yml'
 
 permissions:

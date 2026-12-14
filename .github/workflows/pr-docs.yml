@@ -9,6 +9,7 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.github/actions/build-docs/**'
+      - '.github/scripts/staging-paths.sh'
       - '.github/workflows/pr-docs.yml'
 
 permissions:

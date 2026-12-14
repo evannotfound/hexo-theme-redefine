@@ -106,6 +106,26 @@ CSS 和 JavaScript 的监听均由 `pnpm dev` 负责，因此这里不单独记�
 
 主题样式管线不再包含 Stylus，演示站也已移除 `hexo-renderer-stylus`。发布包包含运行时所需的原生 CSS 和 Tailwind 构建结果，使用主题的 Hexo 站点无需安装样式表渲染器。
 
+## GitHub Actions 工作流
+
+CI 分为以下七个工作流：
+
+| 文件                 | 工作流名称              | 职责                                                                     |
+| -------------------- | ----------------------- | ------------------------------------------------------------------------ |
+| `pr-checks.yml`      | PR Checks               | 执行 `pnpm check`，拒绝提交生成的构建产物                                |
+| `pr-demo-build.yml`  | Build Demo Preview      | 独立构建静态演示站，不使用部署凭据                                       |
+| `pr-demo-deploy.yml` | Deploy Demo Preview     | 校验当前 PR、仓库、分支和 SHA 后，使用 `main` 上的受信任工具部署静态产物 |
+| `pr-docs.yml`        | Docs Checks and Preview | 检查并打包文档，仅为同仓库 PR 部署运行时预览                             |
+| `staging.yml`        | Deploy Staging          | 按变更独立构建并部署演示站与文档的 Staging Preview                       |
+| `release.yml`        | Release                 | 验证并发布稳定标签，随后部署生产站点                                     |
+| `stale-issues.yml`   | Close Inactive Issues   | 关闭长期无活动的问题咨询                                                 |
+
+PR 工作流按所属包过滤路径。主题检查包含语言文件、全部 `source/` 资源、演示站、测试及构建工具；演示站预览构建独立于主题检查。fork PR 可获得静态演示站预览，但不会部署其文档运行时代码。
+
+Staging 比较整次 push 前后的提交，覆盖多提交推送及文件删除。主题和演示站变更仅更新演示站，文档变更仅更新文档；共享 `package.json`、锁文件、workspace 配置及 staging 工作流或路由脚本变更会更新两者。根目录 README 或 CONTRIBUTING 变更不会部署任何服务。构建独立执行；两个服务分别排队部署，不互相取消。部署持有对应服务的并发锁时，会使用 `.github/scripts/staging-paths.sh` 中的共享路径规则重新比较构建提交与当前 `main`，跳过已被该服务后续变更取代的产物；后续仅修改演示站的推送不会丢弃尚未部署的文档产物。需要手动重建时，在 `main` 上运行 **Deploy Staging**，选择 `demo`、`docs` 或 `both`。
+
+`.github/actions/build-demo/` 和 `build-docs/` 复用 PR、staging 和 release 的构建与产物上传步骤。checkout、运行时设置、权限、凭据及部署步骤仍保留在工作流中。演示站 action 在生成前清理 Hexo 状态；release 复用 `pnpm check` 已生成的生产资源。
+
 ## 预览发布说明
 
 版本号更新和 Git 标签创建仍由维护者手动完成。在推送匹配版本的标签前，可以使用下列命令生成并检查双语发布说明：
@@ -117,7 +137,7 @@ RELEASE_LLM_URL=... RELEASE_LLM_KEY=... pnpm release:notes -- v2.10.0
 pnpm release:notes:check
 ```
 
-目标标签可以暂时不存在。命令只会在仓库根目录生成被 Git 忽略的 `release-notes.md`，不会发布 npm 或 CDN 资源，也不会创建 GitHub Release。确认内容后再推送匹配的稳定版本标签；`release.yml` 会验证标签与包版本完全一致，构建主题、检查 npm 包内容，并从该标签构建演示站和文档。显式的 npm 和 Aliyun 发布作业成功后，才会创建 GitHub Release；GitHub Release 完成后，才会部署稳定演示站及生产文档，并关闭标记为 `ready for release` 的 issue。如果 OpenCode 不可用或生成内容未通过检查，CI 会改用 GitHub 自动生成的说明。
+目标标签可以暂时不存在。命令只会在仓库根目录生成被 Git 忽略的 `release-notes.md`，不会发布 npm 或 CDN 资源，也不会创建 GitHub Release。确认内容后再推送匹配的稳定版本标签；`release.yml` 会验证标签与包版本完全一致，执行完整的 `pnpm check`、检查 npm 包内容，并从该标签构建演示站和文档。显式的 npm 和 Aliyun 发布作业成功后，才会创建 GitHub Release；GitHub Release 完成后，才会部署稳定演示站及生产文档，并关闭标记为 `ready for release` 的 issue。如果 OpenCode 不可用或生成内容未通过检查，CI 会改用 GitHub 自动生成的说明。
 
 发布流程串行执行。npm latest 仅防止较旧版本的 npm 发布；最新已完成的稳定 GitHub Release 决定演示站和文档的生产部署资格并防止回退。较新版本若仅完成 npm 发布，不会阻止最新已完成版本重试部署。若发布成功后部署失败，请使用 GitHub 的 **Re-run failed jobs**，避免重复已成功的发布作业。
 

@@ -49,6 +49,42 @@ Documentation changes under `docs/content/docs/**` must update both `zh` and
 `en` unless the task explicitly allows a single locale. Treat `zh` as the
 canonical version and keep matching `meta.json` navigation files aligned.
 
+## GitHub Actions
+
+The seven workflows keep checks, previews, staging, and releases independent:
+
+| File | Workflow | Responsibility |
+| --- | --- | --- |
+| `pr-checks.yml` | PR Checks | Run `pnpm check` and reject committed build artifacts |
+| `pr-demo-build.yml` | Build Demo Preview | Build the static demo without deployment credentials |
+| `pr-demo-deploy.yml` | Deploy Demo Preview | Deploy that artifact with trusted `main` tooling after checking the current PR, repository, branch, and SHA |
+| `pr-docs.yml` | Docs Checks and Preview | Check and package docs; deploy runtime previews only for same-repository PRs |
+| `staging.yml` | Deploy Staging | Independently build and deploy affected demo/docs Previews on `main` |
+| `release.yml` | Release | Validate and publish stable tags, then deploy production |
+| `stale-issues.yml` | Close Inactive Issues | Close inactive questions |
+
+PR workflows use package-specific path filters. Theme checks include languages,
+all source assets, demo fixtures, tests, and build tooling. Demo preview builds
+run independently of theme checks. Forks can receive static demo previews;
+their runtime docs code is never deployed.
+
+Staging compares the push's before and after commits, including multi-commit
+pushes and deleted files. Theme/demo changes select the demo; docs changes select
+docs. Shared `package.json`, lockfile, workspace configuration, and staging
+workflow/routing-script changes select both. Root README or CONTRIBUTING changes
+select neither. Each service queues deployments separately without cancellation.
+Under that lock, a fresh diff against `main` skips output superseded by changes
+to the same service; later demo-only pushes do not discard outstanding docs.
+Builds run independently. The shared path rules live in
+`.github/scripts/staging-paths.sh`. To rebuild, run **Deploy Staging**
+from `main` and select `demo`, `docs`, or `both`.
+
+Local composite actions in `.github/actions/build-demo/` and `build-docs/`
+share build and artifact steps across PRs, staging, and releases. Checkout,
+runtime setup, permissions, secrets, and deployment stay in the workflows.
+The demo action clears generated Hexo state before generation; release builds
+reuse the production theme assets created by `pnpm check`.
+
 ## Preview Release Notes
 
 Release version bumps and tag creation remain manual. Before pushing a matching
@@ -66,8 +102,9 @@ pnpm release:notes:check
 The target tag can be hypothetical. These commands only write the ignored
 `release-notes.md`; they do not publish npm or CDN assets and do not create a
 GitHub Release. A pushed exact stable `vX.Y.Z` tag matching `package.json`
-runs `release.yml`: validate/build/package checks, npm and Aliyun publication,
-then GitHub Release creation. OpenCode failures fall back to GitHub-generated
+runs `release.yml`: exact tag validation, complete `pnpm check`, npm package
+and docs checks, npm and Aliyun publication, then GitHub Release creation.
+OpenCode failures fall back to GitHub-generated
 notes. After npm, Aliyun, and GitHub Release publication complete, the release
 can deploy both the stable demo and production docs from that tag and close
 issues labeled `ready for release`.

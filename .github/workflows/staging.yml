@@ -22,7 +22,9 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
-      - '.github/actions/**'
+      - '.github/actions/build-demo/**'
+      - '.github/actions/build-docs/**'
+      - '.github/scripts/staging-paths.sh'
       - '.github/workflows/staging.yml'
 
 permissions:
@@ -53,28 +55,12 @@ jobs:
             echo "docs=$([[ "$SERVICE" = docs || "$SERVICE" = both ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [[ "$BEFORE" =~ ^0+$ ]]; then
-            BEFORE=$(git hash-object -t tree /dev/null)
-          fi
-          git diff --no-renames --name-only -z "$BEFORE" "$AFTER" > "$RUNNER_TEMP/staging-paths"
-          node --input-type=module <<'NODE'
-          import fs from "node:fs";
-          const files = fs.readFileSync(`${process.env.RUNNER_TEMP}/staging-paths`, "utf8").split("\0").filter(Boolean);
-          const shared = /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.github\/workflows\/staging\.yml)$/;
-          const demo = /^(_config\.yml$|languages\/|layout\/|styles\/|source\/|scripts\/|dev\/|\.github\/actions\/build-demo\/)/;
-          const docs = /^(docs\/|\.github\/actions\/build-docs\/)/;
-          for (const [service, pattern] of [["demo", demo], ["docs", docs]]) {
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `${service}=${files.some(file => shared.test(file) || pattern.test(file))}\n`);
-          }
-          NODE
+          bash .github/scripts/staging-paths.sh "$BEFORE" "$AFTER" >> "$GITHUB_OUTPUT"
 
   build-demo:
     needs: changes
     if: needs.changes.outputs.demo == 'true'
     runs-on: ubuntu-latest
-    concurrency:
-      group: demo-staging-build
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/setup@v2
@@ -88,23 +74,36 @@ jobs:
     runs-on: ubuntu-latest
     concurrency:
       group: demo-main-preview
-      cancel-in-progress: true
+      cancel-in-progress: false
+      queue: max
     environment:
       name: demo-staging
       url: ${{ steps.deploy.outputs.url }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - name: Check newer changes under deployment lock
+        id: newer
+        run: |
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          bash .github/scripts/staging-paths.sh "$GITHUB_SHA" origin/main >> "$GITHUB_OUTPUT"
       - uses: pnpm/setup@v2
+        if: steps.newer.outputs.demo == 'false'
         with:
           runtime: node@24
           install: false
-      - run: pnpm install --filter redefine-demo-site --frozen-lockfile --ignore-scripts
+      - if: steps.newer.outputs.demo == 'false'
+        run: pnpm install --filter redefine-demo-site --frozen-lockfile --ignore-scripts
       - uses: actions/download-artifact@v4
+        if: steps.newer.outputs.demo == 'false'
         with:
           name: demo-static
           path: ${{ runner.temp }}/demo-static
-      - run: node dev/prepare-demo.mjs "$RUNNER_TEMP/demo-static"
+      - if: steps.newer.outputs.demo == 'false'
+        run: node dev/prepare-demo.mjs "$RUNNER_TEMP/demo-static"
       - id: deploy
+        if: steps.newer.outputs.demo == 'false'
         working-directory: dev/site
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -120,9 +119,6 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
-    concurrency:
-      group: docs-staging-build
-      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v6
         with:
@@ -138,22 +134,34 @@ jobs:
     runs-on: ubuntu-latest
     concurrency:
       group: docs-staging-preview
-      cancel-in-progress: true
+      cancel-in-progress: false
+      queue: max
     environment:
       name: docs-staging
       url: ${{ steps.deploy.outputs.url }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - name: Check newer changes under deployment lock
+        id: newer
+        run: |
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          bash .github/scripts/staging-paths.sh "$GITHUB_SHA" origin/main >> "$GITHUB_OUTPUT"
       - uses: pnpm/setup@v2
+        if: steps.newer.outputs.docs == 'false'
         with:
           runtime: node@24
           install: false
-      - run: pnpm install --filter redefine-docs --frozen-lockfile --ignore-scripts
+      - if: steps.newer.outputs.docs == 'false'
+        run: pnpm install --filter redefine-docs --frozen-lockfile --ignore-scripts
       - uses: actions/download-artifact@v4
+        if: steps.newer.outputs.docs == 'false'
         with:
           name: docs-worker
           path: docs/.open-next/
       - id: deploy
+        if: steps.newer.outputs.docs == 'false'
         working-directory: docs
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

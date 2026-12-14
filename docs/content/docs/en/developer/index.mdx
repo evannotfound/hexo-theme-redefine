@@ -195,6 +195,43 @@ depends on `hexo-renderer-stylus`. Published packages contain the native CSS and
 Tailwind outputs required at runtime, so consuming Hexo sites do not need a
 stylesheet renderer.
 
+## GitHub Actions Workflows
+
+CI uses seven workflows:
+
+| File                 | Workflow                | Responsibility                                                                                               |
+| -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `pr-checks.yml`      | PR Checks               | Run `pnpm check` and reject committed build artifacts                                                        |
+| `pr-demo-build.yml`  | Build Demo Preview      | Independently build the static demo without deployment credentials                                           |
+| `pr-demo-deploy.yml` | Deploy Demo Preview     | Check the current PR, repository, branch, and SHA before deploying static output with trusted `main` tooling |
+| `pr-docs.yml`        | Docs Checks and Preview | Check and package docs; deploy runtime previews only for same-repository PRs                                 |
+| `staging.yml`        | Deploy Staging          | Independently build and deploy affected demo/docs Staging Previews                                           |
+| `release.yml`        | Release                 | Validate and publish stable tags, then deploy production                                                     |
+| `stale-issues.yml`   | Close Inactive Issues   | Close inactive questions                                                                                     |
+
+PR workflows filter paths by package. Theme checks include languages, all
+`source/` assets, demo content, tests, and build tooling; demo preview builds run
+independently of theme checks. Fork PRs can receive static demo previews, while
+their docs runtime code is never deployed.
+
+Staging compares the commits before and after the entire push, including
+multi-commit pushes and deleted files. Theme/demo changes update only the demo;
+docs changes update only docs. Shared `package.json`, lockfile, workspace
+configuration, and staging workflow/routing-script changes update both. Root
+README or CONTRIBUTING changes deploy neither. Builds run independently;
+deployments queue separately for each service without cancellation. Under the
+deployment lock, the shared `.github/scripts/staging-paths.sh` rules compare
+the build commit against current `main`, skipping output superseded by later
+changes to that service. Later demo-only pushes do not discard outstanding docs
+output. To rebuild manually,
+run **Deploy Staging** from `main` and select `demo`, `docs`, or `both`.
+
+`.github/actions/build-demo/` and `build-docs/` share build and artifact-upload
+steps across PRs, staging, and releases. Checkout, runtime setup, permissions,
+credentials, and deployment steps stay in the workflows. The demo action clears
+generated Hexo state before generation; releases reuse production assets already
+built by `pnpm check`.
+
 ## Preview Release Notes
 
 Version bumps and Git tag creation remain manual. Before pushing a matching
@@ -213,8 +250,8 @@ The target tag may not exist yet. These commands only write the Git-ignored
 `release-notes.md` at the repository root; they do not publish npm or CDN
 assets and do not create a GitHub Release. Review the output before pushing the
 matching stable version tag. `release.yml` verifies an exact tag/package match,
-builds the theme, checks npm package contents, and builds the demo and docs from
-that tag. Explicit npm and Aliyun publication jobs must succeed before GitHub
+runs complete `pnpm check`, checks npm package contents, and builds the demo and
+docs from that tag. Explicit npm and Aliyun publication jobs must succeed before GitHub
 Release creation. The completed GitHub Release then enables stable demo and
 production docs deployment and closure of issues labeled `ready for release`.
 If OpenCode is unavailable or its output fails validation, CI uses GitHub

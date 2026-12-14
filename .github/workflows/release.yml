@@ -41,14 +41,8 @@ jobs:
           console.log(`version=${releaseVersion(process.env.RELEASE_TAG, version)}`);
           NODE
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build theme assets
-        run: pnpm build
-
-      - name: Check release decisions
-        run: node --test tests/release.test.mjs
+      - name: Check theme
+        run: pnpm check
 
       - name: Verify npm package contents
         run: |

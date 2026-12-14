@@ -16,6 +16,7 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.github/actions/build-demo/**'
+      - '.github/scripts/staging-paths.sh'
       - '.github/workflows/pr-demo-build.yml'
       - '.github/workflows/pr-demo-deploy.yml'
 
