@@ -1,0 +1,43 @@
+name: Build Demo Preview
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '_config.yml'
+      - 'languages/**'
+      - 'layout/**'
+      - 'styles/**'
+      - 'source/**'
+      - 'scripts/**'
+      - 'dev/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/actions/build-demo/**'
+      - '.github/workflows/pr-demo-build.yml'
+      - '.github/workflows/pr-demo-deploy.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-demo-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Theme Repository
+        uses: actions/checkout@v6
+
+      - name: Set up pnpm and Node.js
+        uses: pnpm/setup@v2
+        with:
+          runtime: node@24
+          cache: true
+
+      - uses: ./.github/actions/build-demo

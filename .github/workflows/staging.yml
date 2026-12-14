@@ -1,0 +1,166 @@
+name: Deploy Staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Preview to update (run from main)
+        type: choice
+        options: [demo, docs, both]
+        default: both
+  push:
+    branches: [main]
+    paths:
+      - '_config.yml'
+      - 'languages/**'
+      - 'layout/**'
+      - 'styles/**'
+      - 'source/**'
+      - 'scripts/**'
+      - 'dev/**'
+      - 'docs/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/actions/**'
+      - '.github/workflows/staging.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      demo: ${{ steps.services.outputs.demo }}
+      docs: ${{ steps.services.outputs.docs }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Select affected services
+        id: services
+        env:
+          EVENT: ${{ github.event_name }}
+          SERVICE: ${{ inputs.service }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        shell: bash
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            echo "demo=$([[ "$SERVICE" = demo || "$SERVICE" = both ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            echo "docs=$([[ "$SERVICE" = docs || "$SERVICE" = both ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$BEFORE" =~ ^0+$ ]]; then
+            BEFORE=$(git hash-object -t tree /dev/null)
+          fi
+          git diff --no-renames --name-only -z "$BEFORE" "$AFTER" > "$RUNNER_TEMP/staging-paths"
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const files = fs.readFileSync(`${process.env.RUNNER_TEMP}/staging-paths`, "utf8").split("\0").filter(Boolean);
+          const shared = /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.github\/workflows\/staging\.yml)$/;
+          const demo = /^(_config\.yml$|languages\/|layout\/|styles\/|source\/|scripts\/|dev\/|\.github\/actions\/build-demo\/)/;
+          const docs = /^(docs\/|\.github\/actions\/build-docs\/)/;
+          for (const [service, pattern] of [["demo", demo], ["docs", docs]]) {
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `${service}=${files.some(file => shared.test(file) || pattern.test(file))}\n`);
+          }
+          NODE
+
+  build-demo:
+    needs: changes
+    if: needs.changes.outputs.demo == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: demo-staging-build
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/setup@v2
+        with:
+          runtime: node@24
+          cache: true
+      - uses: ./.github/actions/build-demo
+
+  deploy-demo:
+    needs: build-demo
+    runs-on: ubuntu-latest
+    concurrency:
+      group: demo-main-preview
+      cancel-in-progress: true
+    environment:
+      name: demo-staging
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/setup@v2
+        with:
+          runtime: node@24
+          install: false
+      - run: pnpm install --filter redefine-demo-site --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-static
+          path: ${{ runner.temp }}/demo-static
+      - run: node dev/prepare-demo.mjs "$RUNNER_TEMP/demo-static"
+      - id: deploy
+        working-directory: dev/site
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_DEMO_TOKEN }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/demo-staging-preview.ndjson
+        run: |
+          pnpm exec wrangler preview --name Staging --ignore-base-config
+          url=$(jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Demo staging: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  build-docs:
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: docs-staging-build
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: pnpm/setup@v2
+        with:
+          runtime: node@24
+          cache: true
+      - uses: ./.github/actions/build-docs
+
+  deploy-docs:
+    needs: build-docs
+    runs-on: ubuntu-latest
+    concurrency:
+      group: docs-staging-preview
+      cancel-in-progress: true
+    environment:
+      name: docs-staging
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/setup@v2
+        with:
+          runtime: node@24
+          install: false
+      - run: pnpm install --filter redefine-docs --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: docs-worker
+          path: docs/.open-next/
+      - id: deploy
+        working-directory: docs
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_DOCS_TOKEN }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/docs-staging-preview.ndjson
+        run: |
+          pnpm exec wrangler preview --name Staging --ignore-base-config
+          url=$(jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Docs staging: $url" >> "$GITHUB_STEP_SUMMARY"

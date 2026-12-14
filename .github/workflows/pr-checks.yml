@@ -1,4 +1,4 @@
-name: PR Build Check
+name: PR Checks
 
 on:
   pull_request:
@@ -7,15 +7,24 @@ on:
     paths:
       - '_config.yml'
       - 'layout/**'
+      - 'languages/**'
       - 'styles/**'
-      - 'source/js/**'
-      - 'source/css/**'
+      - 'source/**'
       - 'scripts/**'
       - 'tests/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'dev/**'
+      - '.github/actions/**'
+      - '.github/workflows/pr-checks.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   build:
