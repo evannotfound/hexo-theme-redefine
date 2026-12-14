@@ -5,7 +5,21 @@ import {
 } from "../state/styleStatus.js";
 
 const mermaidSelector = ".mermaid";
+const THEME_MODES = ["system", "light", "dark"];
+const MODE_ICONS = {
+  system: "fa-regular fa-circle-half-stroke",
+  light: "fa-regular fa-brightness",
+  dark: "fa-regular fa-moon",
+};
+const DEFAULT_MODE_LABELS = {
+  system: "Theme mode: System",
+  light: "Theme mode: Light",
+  dark: "Theme mode: Dark",
+};
 let didInitAuto = false;
+
+const normalizeThemeMode = (mode) =>
+  THEME_MODES.includes(mode) ? mode : "system";
 
 const ensureOriginalData = () => {
   document.querySelectorAll(mermaidSelector).forEach((element) => {
@@ -42,32 +56,71 @@ export const ModeToggle = {
     mermaid.init({ theme }, document.querySelectorAll(mermaidSelector));
   },
 
-  enableLightMode() {
-    document.body.classList.remove("dark-mode");
-    document.documentElement.classList.remove("dark");
-    document.body.classList.add("light-mode");
-    document.documentElement.classList.add("light");
-    if (this.iconDom) {
-      this.iconDom.className = "fa-regular fa-moon";
+  applyAppearance(isDark, { themeMode, persist = true } = {}) {
+    const mode = normalizeThemeMode(themeMode ?? (isDark ? "dark" : "light"));
+
+    document.body.classList.remove(isDark ? "light-mode" : "dark-mode");
+    document.documentElement.classList.remove(isDark ? "light" : "dark");
+    document.body.classList.add(isDark ? "dark-mode" : "light-mode");
+    document.documentElement.classList.add(isDark ? "dark" : "light");
+    document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+
+    if (persist) {
+      updateStyleStatus({ isDark, themeMode: mode });
+    } else {
+      styleStatus.isDark = isDark;
+      styleStatus.themeMode = mode;
     }
-    updateStyleStatus({ isDark: false });
-    this.mermaidInit(this.mermaidLightTheme);
+
+    this.updateToggleUi(mode);
+    this.mermaidInit(isDark ? this.mermaidDarkTheme : this.mermaidLightTheme);
     this.setGiscusTheme();
     this.setUtterancesTheme();
   },
 
-  enableDarkMode() {
-    document.body.classList.remove("light-mode");
-    document.documentElement.classList.remove("light");
-    document.body.classList.add("dark-mode");
-    document.documentElement.classList.add("dark");
+  updateToggleUi(mode = this.getThemeMode()) {
+    const normalizedMode = normalizeThemeMode(mode);
     if (this.iconDom) {
-      this.iconDom.className = "fa-regular fa-brightness";
+      this.iconDom.className = MODE_ICONS[normalizedMode];
     }
-    updateStyleStatus({ isDark: true });
-    this.mermaidInit(this.mermaidDarkTheme);
-    this.setGiscusTheme();
-    this.setUtterancesTheme();
+
+    if (this.modeToggleButton_dom) {
+      const labelKey = `themeLabel${normalizedMode[0].toUpperCase()}${normalizedMode.slice(1)}`;
+      const label =
+        this.modeToggleButton_dom.dataset?.[labelKey] ||
+        DEFAULT_MODE_LABELS[normalizedMode];
+      this.modeToggleButton_dom.dataset.themeMode = normalizedMode;
+      this.modeToggleButton_dom.setAttribute("aria-label", label);
+      this.modeToggleButton_dom.setAttribute("title", label);
+    }
+  },
+
+  getThemeMode() {
+    const storedStatus = getStyleStatus();
+    if (storedStatus) {
+      return normalizeThemeMode(storedStatus.themeMode);
+    }
+    return normalizeThemeMode(styleStatus.themeMode);
+  },
+
+  setThemeMode(mode, { persist = true } = {}) {
+    const normalizedMode = normalizeThemeMode(mode);
+    const isDark =
+      normalizedMode === "dark"
+        ? true
+        : normalizedMode === "light"
+          ? false
+          : Boolean(this.isDarkPrefersColorScheme()?.matches);
+
+    this.applyAppearance(isDark, { themeMode: normalizedMode, persist });
+  },
+
+  enableLightMode(options = {}) {
+    this.applyAppearance(false, { themeMode: "light", ...options });
+  },
+
+  enableDarkMode(options = {}) {
+    this.applyAppearance(true, { themeMode: "dark", ...options });
   },
 
   async setGiscusTheme(theme) {
@@ -136,14 +189,8 @@ export const ModeToggle = {
 
   initModeStatus() {
     const storedStatus = getStyleStatus();
-
-    if (storedStatus) {
-      storedStatus.isDark ? this.enableDarkMode() : this.enableLightMode();
-    } else {
-      this.isDarkPrefersColorScheme().matches
-        ? this.enableDarkMode()
-        : this.enableLightMode();
-    }
+    const mode = normalizeThemeMode(storedStatus?.themeMode);
+    this.setThemeMode(mode, { persist: Boolean(storedStatus) });
   },
 
   initModeToggleButton(signal) {
@@ -152,8 +199,10 @@ export const ModeToggle = {
     }
 
     const handler = () => {
-      const isDark = document.body.classList.contains("dark-mode");
-      isDark ? this.enableLightMode() : this.enableDarkMode();
+      const currentMode = this.getThemeMode();
+      const nextMode =
+        THEME_MODES[(THEME_MODES.indexOf(currentMode) + 1) % THEME_MODES.length];
+      this.setThemeMode(nextMode);
     };
 
     if (signal) {
@@ -170,12 +219,21 @@ export const ModeToggle = {
     }
 
     didInitAuto = true;
-    const handler = (event) => {
-      event.matches ? this.enableDarkMode() : this.enableLightMode();
+    const handler = () => {
+      if (this.getThemeMode() === "system") {
+        this.setThemeMode("system", { persist: Boolean(getStyleStatus()) });
+      }
     };
 
     if (appSignal) {
       isDarkMode.addEventListener("change", handler, { signal: appSignal });
+      appSignal.addEventListener(
+        "abort",
+        () => {
+          didInitAuto = false;
+        },
+        { once: true },
+      );
     } else {
       isDarkMode.addEventListener("change", handler);
     }
