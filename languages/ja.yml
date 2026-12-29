@@ -18,6 +18,7 @@ categories: 分類
 subcategories: サブカテゴリー
 tag: タグ
 tags: タグ
+list_separator: "、"
 post: 記事
 posts: 記事
 tagcloud: タグクラウド

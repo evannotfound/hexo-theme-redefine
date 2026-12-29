@@ -28,7 +28,7 @@
             </a>
         </div>
     <% } %>
-    <div class="flex flex-col gap-2 p-5 border-b border-rd-gray-alpha-300">
+    <div class="flex flex-col gap-2 p-5">
         <!-- post title -->
         <h3 class="relative m-0 font-[family-name:var(--font-article-title)] text-xl leading-normal font-semibold text-rd-gray-1000 sm:text-xl">
             <a href="<%- url_for(post.path) %>"><%= post.title %></a>
@@ -44,84 +44,57 @@
             <% } %>
         </div>
 
-        <%
-            let homeWordCount = 0;
-            let homeMin2read = 0;
-            if (theme.home.word_count?.enable) {
-                try {
-                    homeWordCount = wordcount(post.content);
-                    homeMin2read = min2read(post.content);
-                } catch (e) {
-                    homeWordCount = 0;
-                    homeMin2read = 0;
-                }
-            }
-        %>
-        <div class="flex flex-wrap items-center mt-2 justify-between gap-x-4 gap-y-2 text-sm text-rd-gray-900">
-            <time data-home-article-date class="flex items-center gap-1.5" data-date="<%= post.date %>" datetime="<%= date_xml(post.date) %>">
-                <i class="fa-regular fa-pen-swirl"></i>
+        <% const showCategories = post.categories.length && theme.home.categories.enable === true; %>
+        <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-rd-gray-900">
+            <time data-home-article-date class="flex shrink-0 items-center gap-1.5" data-date="<%= post.date %>" datetime="<%= date_xml(post.date) %>">
+                <i class="fa-regular fa-pen-swirl" aria-hidden="true"></i>
                 <% if (theme.home.article_date_format == 'auto' || theme.home.article_date_format == 'relative') { %>
                     <%= date(post.date, config.date_format) %>
                 <% } else { %>
                     <%= date(post.date, theme.home.article_date_format) %>
                 <% } %>
             </time>
-            <% if ((theme.home.word_count.count && homeWordCount) || (theme.home.word_count.min2read && homeMin2read)) { %>
-                <div class="ml-auto flex items-center gap-3">
-                    <% if (theme.home.word_count.count && homeWordCount) { %>
-                        <span data-home-word-count class="flex items-center gap-1.5"><i class="fa-regular fa-typewriter" aria-hidden="true"></i><%= homeWordCount %> <%- __('wordcount') %></span>
-                    <% } %>
-                    <% if (theme.home.word_count.min2read && homeMin2read) { %>
-                        <span data-home-reading-time class="flex items-center gap-1.5"><i class="fa-regular fa-clock" aria-hidden="true"></i><%= homeMin2read %> <%- __('min2read') %></span>
-                    <% } %>
-                </div>
-            <% } %>
-        </div>
-    </div>
-    <% const showCategories = post.categories.length && theme.home.categories.enable === true; %>
-    <div class="flex py-3 px-5 justify-between items-center max-sm:gap-3">
-        <div class="w-full min-w-0 gap-x-2.5 gap-y-1 flex items-center">
             <% if (showCategories) { %>
                 <%
                     const categoryPaths = getCategoryPaths(post.categories);
                     const categoryLimit = Number(theme.home.categories.limit);
                     const visibleCategoryPaths = categoryLimit > 0 ? categoryPaths.slice(0, categoryLimit) : categoryPaths;
                 %>
-                <div class="flex min-w-0 items-center gap-1.5">
-                    <i class="fa-regular fa-folder-closed shrink-0 text-sm text-rd-gray-900" aria-hidden="true"></i>
-                    <ul class="flex min-w-0 flex-wrap gap-1.5" aria-label="<%= __('categories') %>">
-                        <% visibleCategoryPaths.forEach((categoryPath) => { %>
-                            <li data-home-category-path class="flex max-w-full items-center rounded-md border border-rd-gray-alpha-300 bg-rd-gray-100/30 px-2 py-0.5 text-xs max-sm:not-first:hidden">
-                                <% categoryPath.forEach((category, index) => { %>
-                                    <% if (index > 0) { %><i class="fa-regular fa-angle-right mx-1 shrink-0 text-xs text-rd-gray-800" aria-hidden="true"></i><% } %>
-                                    <a class="min-w-0 truncate text-rd-gray-900 hover:text-primary" href="<%- url_for(category.path) %>"><%= category.name %></a>
-                                <% }); %>
+                <div class="flex min-w-0 max-w-full items-center gap-1.5">
+                    <i class="fa-regular fa-folder-closed shrink-0" aria-hidden="true"></i>
+                    <ul class="min-w-0 [overflow-wrap:anywhere]" aria-label="<%= __('categories') %>">
+                        <% visibleCategoryPaths.forEach((categoryPath, index) => { %>
+                            <% const category = categoryPath[categoryPath.length - 1]; %>
+                            <li data-home-category-path class="inline max-sm:not-first:hidden">
+                                <a class="max-sm:inline-block max-sm:max-w-full max-sm:truncate hover:text-primary" href="<%- url_for(category.path) %>"><%= category.name %></a><% if (index < visibleCategoryPaths.length - 1) { %><span class="hidden sm:inline"><%= __('list_separator') %></span><% } %>
                             </li>
                         <% }); %>
                     </ul>
                 </div>
             <% } %>
             <% if (post.tags.length && theme.home.tags.enable === true) { %>
-                <span class="<%= showCategories ? 'hidden' : 'flex sm:hidden' %> min-w-0 items-center gap-1.5 md:flex">
-                    <i class="fa-regular fa-hashtag shrink-0 text-sm text-rd-gray-900" aria-hidden="true"></i>
-                    <ul class="flex min-w-0 flex-wrap gap-0.5">
+                <div class="<%= showCategories ? 'hidden' : 'flex sm:hidden' %> min-w-0 max-w-full items-center gap-1.5 md:flex">
+                    <i class="fa-regular fa-hashtag shrink-0" aria-hidden="true"></i>
+                    <ul class="min-w-0 [overflow-wrap:anywhere]" aria-label="<%= __('tags') %>">
                         <% post.tags.forEach((tag, i) => { %>
                             <% if (theme.home.tags.limit === 0 || i + 1 <= theme.home.tags.limit) { %>
-                                <li class="flex max-sm:max-w-full max-sm:not-first:hidden"><a class="max-sm:truncate rounded-full border border-rd-gray-alpha-300 bg-rd-gray-100/30 px-2 py-0.5 text-xs text-rd-gray-900 hover:text-primary" href="<%- url_for(tag.path) %>"><%= tag.name %></a></li>
+                                <li class="inline max-sm:not-first:hidden">
+                                    <a class="max-sm:inline-block max-sm:max-w-full max-sm:truncate hover:text-primary" href="<%- url_for(tag.path) %>"><%= tag.name %></a><% if (i + 1 < post.tags.length && (theme.home.tags.limit === 0 || i + 1 < theme.home.tags.limit)) { %><span class="hidden sm:inline"><%= __('list_separator') %></span><% } %>
+                                </li>
                             <% } %>
                         <% }); %>
                     </ul>
-                </span>
+                </div>
             <% } %>
+            <a
+                class="ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap hover:text-primary"
+                href="<%- url_for(post.path) %>"
+            >
+                <span><%- __('read_more') %></span>
+                <span class="sr-only"> <%= post.title %></span>
+                <i class="fa-regular fa-chevron-right text-xs" aria-hidden="true"></i>
+            </a>
         </div>
-        <a
-            class="group/read-more tracking-tight text-sm flex shrink-0 items-center gap-1.5 whitespace-nowrap"
-            href="<%- url_for(post.path) %>"
-        >
-            <span class="text-rd-gray-900"><%- __('read_more') %></span>
-            <span class="sr-only"><%= post.title %></span>
-            <i class="fa-regular text-xs fa-arrow-right group-hover/read-more:translate-x-0.5 transition-transform text-rd-gray-900" aria-hidden="true"></i>
-        </a>
     </div>
 
 </li>

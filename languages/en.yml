@@ -18,6 +18,7 @@ categories: Categories
 subcategories: Subcategories
 tag: Tag
 tags: Tags
+list_separator: ", "
 post: Post
 posts: Posts
 tagcloud: Tag Cloud

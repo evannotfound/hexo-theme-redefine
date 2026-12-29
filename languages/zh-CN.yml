@@ -18,6 +18,7 @@ categories: 分类
 subcategories: 子分类
 tag: 标签
 tags: 标签
+list_separator: "，"
 post: 文章
 posts: 文章
 tagcloud: 标签云

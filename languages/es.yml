@@ -18,6 +18,7 @@ categories: Categorías
 subcategories: Subcategorías
 tag: Etiqueta
 tags: Etiquetas
+list_separator: ", "
 post: Publicación
 posts: Publicaciones
 tagcloud: Nube de etiquetas

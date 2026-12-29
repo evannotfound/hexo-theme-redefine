@@ -263,19 +263,14 @@ home:
   article_date_format: auto # auto, relative, YYYY-MM-DD, YYYY-MM-DD HH:mm:ss etc.
   # Article excerpt length
   excerpt_length: 200 # Max length of article excerpt
-  # Word count. Requires hexo-wordcount (npm install hexo-wordcount). See https://github.com/willin/hexo-wordcount
-  word_count:
-    enable: false # Whether to enable word count metadata on article cards
-    count: true # Whether to display word count
-    min2read: true # Whether to display reading time
   # Article categories visibility
   categories:
     enable: true  # Whether to enable
-    limit: 3 # Max number of categories to display
+    limit: 3 # Max number of category paths to display (leaf names only); 0 for all
   # Article tags visibility
   tags:
     enable: true  # Whether to enable
-    limit: 3  # Max number of tags to display
+    limit: 3  # Max number of tags to display; 0 for all
 # HOME PAGE ARTICLE SETTINGS <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< end
 
 

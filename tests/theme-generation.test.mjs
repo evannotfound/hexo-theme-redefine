@@ -31,6 +31,12 @@ const getCategoryPaths = (output, attribute) =>
     ([, categoryPath]) => categoryPath,
   );
 
+const getHomeList = (card, label) =>
+  card.match(new RegExp(`<ul[^>]*aria-label="${label}">([\\s\\S]*?)<\\/ul>`))?.[1] || "";
+
+const getLinkNames = (output) =>
+  [...output.matchAll(/<a[^>]*>([^<]*)<\/a>/g)].map(([, name]) => name);
+
 const readTemplates = (directory) => fs.readdirSync(directory, { withFileTypes: true })
   .flatMap((entry) => {
     const entryPath = path.join(directory, entry.name);
@@ -99,10 +105,15 @@ test("theme build and generation configurations", async (t) => {
     assert.ok(sideToolsToggle.includes("motion-reduce:group-hover:animate-none"));
     assert.ok(!sideToolsToggle.includes("fa-spin"));
     assert.equal(homeCategoryPaths.length, 2);
-    assert.ok(homeCategoryPaths[0].includes(">demo123</a>"));
-    assert.ok(homeCategoryPaths[1].includes(">demo456</a>"));
-    assert.ok(homeCategoryPaths[1].includes(">demo789</a>"));
-    assert.ok(homeCategoryPaths[1].includes("fa-angle-right"));
+    assert.deepEqual(homeCategoryPaths.map(getLinkNames), [["demo123"], ["demo789"]]);
+    includes(homeCategoryPaths[0], ['href="/categories/demo123/"']);
+    includes(homeCategoryPaths[1], ['href="/categories/demo456/demo789/"']);
+    assert.match(homeCategoryPaths[0], /<\/a><span[^>]*>, <\/span>/);
+    assert.ok(!homeCategoryPaths[1].includes("<span"));
+    const tags = getHomeList(getHomeCard(home, "主题样式 Demo"), "Tags");
+    assert.deepEqual(getLinkNames(tags), ["Demo", "Hexo Theme", "Hexo Theme Redefine"]);
+    includes(tags, ['href="/tags/Demo/"', 'href="/tags/Hexo-Theme/"', 'href="/tags/Hexo-Theme-Redefine/"']);
+    assert.equal((tags.match(/<\/a><span[^>]*>, <\/span>/g) || []).length, 2);
     assert.ok(!home.includes("data-home-word-count"));
     assert.ok(!home.includes("data-home-reading-time"));
     assert.ok(!home.includes('data-side-tool class="hidden size-10'));
@@ -259,9 +270,13 @@ test("theme build and generation configurations", async (t) => {
     const categorizedCard = getHomeCard(home, "主题样式 Demo - With Banner");
     const categoryPaths = getCategoryPaths(categorizedCard, "data-home-category-path");
     assert.equal(categoryPaths.length, 1);
-    assert.ok(categoryPaths[0].includes(">demo123</a>"));
-    assert.match(home, /data-home-word-count[^>]*>[\s\S]*?\d+ Words<\/span>/);
-    assert.match(home, /data-home-reading-time[^>]*>[\s\S]*?\d+ Mins<\/span>/);
+    assert.deepEqual(getLinkNames(categoryPaths[0]), ["demo123"]);
+    assert.ok(!categoryPaths[0].includes("<span"));
+    const tags = getHomeList(getHomeCard(home, "主题样式 Demo"), "Tags");
+    assert.deepEqual(getLinkNames(tags), ["Demo"]);
+    assert.ok(!tags.includes("<span"));
+    assert.ok(!home.includes("data-home-word-count"));
+    assert.ok(!home.includes("data-home-reading-time"));
   });
 
   await t.test("optional configuration selects only configured style assets", () => {

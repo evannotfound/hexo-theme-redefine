@@ -18,6 +18,7 @@ categories: Catégories
 subcategories: Sous-catégories
 tag: Tag
 tags: Tags
+list_separator: ", "
 post: Post
 posts: Posts
 tagcloud: Nuage de tags

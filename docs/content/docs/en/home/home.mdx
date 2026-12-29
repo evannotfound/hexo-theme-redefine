@@ -137,38 +137,13 @@ home:
 | :----: | :----------------: | :-----: |
 | Number | 100, 200, 300, ... |   200   |
 
-## Word Count and Reading Time
+## Article Metadata
 
-Display word count and estimated reading time beside the date on home-page
-article cards. This feature requires the `hexo-wordcount` plugin:
-
-```bash
-npm install hexo-wordcount
-```
-
-### Switch
-
-**Configuration Item: `home.word_count.enable`**
-
-|  Type   | Possible Values | Default |
-| :-----: | :-------------: | :-----: |
-| Boolean | `true \| false` | `false` |
-
-### Word Count
-
-**Configuration Item: `home.word_count.count`**
-
-|  Type   | Possible Values | Default |
-| :-----: | :-------------: | :-----: |
-| Boolean | `true \| false` | `true`  |
-
-### Reading Time
-
-**Configuration Item: `home.word_count.min2read`**
-
-|  Type   | Possible Values | Default |
-| :-----: | :-------------: | :-----: |
-| Boolean | `true \| false` | `true`  |
+The date, categories, tags, and Read more share one wrapping row below the
+excerpt, without an internal divider. Categories and tags are plain links,
+with one icon per group and localized commas between names. Homepage cards
+omit word count and reading time; configure these on
+[article pages](/posts/articles#word-count) with `articles.word_count`.
 
 ## Categories
 
@@ -200,13 +175,18 @@ npm install hexo-wordcount
 | :----: | :-------------: | :-----------: |
 | Number |  0, 1, 2, ...   |       3       |
 
-Categories are displayed as complete hierarchy paths, such as
-`Parent › Child`. The limit counts paths rather than individual hierarchy
-segments; use `0` to display every path.
+Each category path shows only its most specific name: `Parent › Child`
+appears as a link to `Child`. The limit counts paths; use `0` to display
+every path's leaf name. Article pages and the Categories page retain the
+complete hierarchy.
 
 ## Tags
 
-On mobile, the home-page article card footer shows only the first category path, or the first tag if categories are absent or disabled. This respects `home.categories.enable` and `home.tags.enable`, and long labels are truncated. Desktop display continues to use the configured `limit` values unchanged.
+Below `sm` (640px), cards show only the first enabled category leaf, or the
+first enabled tag if categories are absent or disabled. Long labels are
+truncated. From `sm`, categories use their configured limit; tags use theirs
+from `md` (768px). The date and Read more remain available even without
+categories or tags.
 
 <Image
   src="https://assets.ohevan.com/img/9bcff40707a44e6f374e3899a739a142.png"
@@ -234,4 +214,6 @@ On mobile, the home-page article card footer shows only the first category path,
 
 |  Type  | Possible Values | Default Value |
 | :----: | :-------------: | :-----------: |
-| Number |  1, 2, 3, ...   |       3       |
+| Number |  0, 1, 2, ...   |       3       |
+
+Use `0` to display all tags at widths where the full tag list is visible.
