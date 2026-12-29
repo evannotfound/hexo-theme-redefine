@@ -34,7 +34,7 @@
             <a href="<%- url_for(post.path) %>"><%= post.title %></a>
         </h3>
 
-        <div class="markdown-body text-justify text-rd-gray-1000 [overflow-wrap:break-word]">
+        <div class="markdown-body text-start sm:text-justify text-rd-gray-1000 [overflow-wrap:break-word]">
             <% if (post.excerpt && post.excerpt == "false") { %>
             <% } else if (post.excerpt && post.excerpt !== "false") { %>
                 <%- render(post.excerpt, "markdown") %>
@@ -45,15 +45,17 @@
         </div>
 
         <% const showCategories = post.categories.length && theme.home.categories.enable === true; %>
-        <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-rd-gray-900">
-            <time data-home-article-date class="flex shrink-0 items-center gap-1.5" data-date="<%= post.date %>" datetime="<%= date_xml(post.date) %>">
+        <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-rd-gray-900 sm:gap-x-4">
+            <div class="flex shrink-0 items-center gap-1.5">
                 <i class="fa-regular fa-pen-swirl" aria-hidden="true"></i>
-                <% if (theme.home.article_date_format == 'auto' || theme.home.article_date_format == 'relative') { %>
-                    <%= date(post.date, config.date_format) %>
-                <% } else { %>
-                    <%= date(post.date, theme.home.article_date_format) %>
-                <% } %>
-            </time>
+                <time data-home-article-date data-date="<%= post.date %>" datetime="<%= date_xml(post.date) %>">
+                    <% if (theme.home.article_date_format == 'auto' || theme.home.article_date_format == 'relative') { %>
+                        <%= date(post.date, config.date_format) %>
+                    <% } else { %>
+                        <%= date(post.date, theme.home.article_date_format) %>
+                    <% } %>
+                </time>
+            </div>
             <% if (showCategories) { %>
                 <%
                     const categoryPaths = getCategoryPaths(post.categories);
@@ -65,8 +67,8 @@
                     <ul class="min-w-0 [overflow-wrap:anywhere]" aria-label="<%= __('categories') %>">
                         <% visibleCategoryPaths.forEach((categoryPath, index) => { %>
                             <% const category = categoryPath[categoryPath.length - 1]; %>
-                            <li data-home-category-path class="inline max-sm:not-first:hidden">
-                                <a class="max-sm:inline-block max-sm:max-w-full max-sm:truncate hover:text-primary" href="<%- url_for(category.path) %>"><%= category.name %></a><% if (index < visibleCategoryPaths.length - 1) { %><span class="hidden sm:inline"><%= __('list_separator') %></span><% } %>
+                            <li data-home-category-path class="max-sm:block max-sm:truncate sm:inline max-sm:not-first:hidden">
+                                <a class="hover:text-primary" href="<%- url_for(category.path) %>"><%= category.name %></a><% if (index < visibleCategoryPaths.length - 1) { %><span class="hidden sm:inline"><%= __('list_separator') %></span><% } %>
                             </li>
                         <% }); %>
                     </ul>
@@ -78,8 +80,8 @@
                     <ul class="min-w-0 [overflow-wrap:anywhere]" aria-label="<%= __('tags') %>">
                         <% post.tags.forEach((tag, i) => { %>
                             <% if (theme.home.tags.limit === 0 || i + 1 <= theme.home.tags.limit) { %>
-                                <li class="inline max-sm:not-first:hidden">
-                                    <a class="max-sm:inline-block max-sm:max-w-full max-sm:truncate hover:text-primary" href="<%- url_for(tag.path) %>"><%= tag.name %></a><% if (i + 1 < post.tags.length && (theme.home.tags.limit === 0 || i + 1 < theme.home.tags.limit)) { %><span class="hidden sm:inline"><%= __('list_separator') %></span><% } %>
+                                <li class="max-sm:block max-sm:truncate sm:inline max-sm:not-first:hidden">
+                                    <a class="hover:text-primary" href="<%- url_for(tag.path) %>"><%= tag.name %></a><% if (i + 1 < post.tags.length && (theme.home.tags.limit === 0 || i + 1 < theme.home.tags.limit)) { %><span class="hidden sm:inline"><%= __('list_separator') %></span><% } %>
                                 </li>
                             <% } %>
                         <% }); %>
