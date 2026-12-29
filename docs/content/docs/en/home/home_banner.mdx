@@ -129,6 +129,11 @@ Set the text color of the title and subtitle.
 | :----: | :---------------------------------------: | :------: |
 | String | Please enter a font size supported by CSS | `2.8rem` |
 
+The main title uses 81% of this size below `sm` (640px), and the full
+configured size from `sm` up. The default `2.8rem` becomes `2.268rem` on
+phones. This also applies to custom title sizes; subtitle and site text
+sizes are unchanged.
+
 ### Subtitle Font Size
 
 **Configuration Key: `home_banner.text_style.subtitle_size`**
